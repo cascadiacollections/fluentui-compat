@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@cascadiacollections/fluentui-compat-webpack-plugin",
+      "comment": "Run Oxlint before ESLint during build. ESLint keeps only the rules Oxlint does not implement.",
+      "type": "none"
+    }
+  ],
+  "packageName": "@cascadiacollections/fluentui-compat-webpack-plugin",
+  "email": "cursoragent@cursor.com"
+}

@@ -6,6 +6,9 @@
       "ES2017"
     ],
     "outDir": "dist",
+    // rootDir must be explicit for oxlint --type-aware. moduleResolution "node"/"node10"
+    // was removed in typescript-go; omitting it keeps tsc's emit unchanged.
+    "rootDir": "src",
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
@@ -14,7 +17,6 @@
     "declarationMap": true,
     "sourceMap": true,
     "resolveJsonModule": true,
-    "moduleResolution": "node",
     "types": [
       "node"
     ]

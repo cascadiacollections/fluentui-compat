@@ -6,9 +6,8 @@
     ],
     "target": "es2020",
     "lib": ["es2020", "dom", "dom.iterable"],
+    // Do not set moduleResolution to "node"/"node10": typescript-go, used by oxlint --type-aware, removed it.
     "module": "commonjs",
-    "moduleResolution": "node",
-    "ignoreDeprecations": "6.0",
     "declaration": true,
     "declarationMap": true,
     "sourceMap": true,

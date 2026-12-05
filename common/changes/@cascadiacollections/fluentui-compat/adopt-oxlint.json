@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@cascadiacollections/fluentui-compat",
+      "comment": "Run Oxlint before ESLint during build. Call useDebugValue unconditionally so hook order does not depend on NODE_ENV.",
+      "type": "none"
+    }
+  ],
+  "packageName": "@cascadiacollections/fluentui-compat",
+  "email": "cursoragent@cursor.com"
+}

@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@cascadiacollections/eslint-plugin-fluentui-compat",
+      "comment": "Run Oxlint before ESLint during build. ESLint keeps the ESLint 8 recommended rules Oxlint does not cover.",
+      "type": "none"
+    }
+  ],
+  "packageName": "@cascadiacollections/eslint-plugin-fluentui-compat",
+  "email": "cursoragent@cursor.com"
+}

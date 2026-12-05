@@ -138,8 +138,8 @@ export function useMergedRefs<T = any>(
         }
       });
     },
-    // We intentionally use the rest parameter as the dependency array
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // The dependency list is the rest parameter itself, so it cannot be an array literal.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
     refs
   );
 }

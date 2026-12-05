@@ -133,7 +133,7 @@ import { useIsomorphicLayoutEffect } from './useIsomorphicLayoutEffect';
  * 
  * @public
  */
-/* eslint-disable no-redeclare, no-undef */
+/* eslint-disable no-undef */
 export function useOnEvent<K extends keyof WindowEventMap>(
   target: Window | null | undefined,
   eventName: K,
@@ -161,7 +161,6 @@ export function useOnEvent(
   handler: (event: Event) => void,
   options?: boolean | AddEventListenerOptions
 ): void;
-/* eslint-disable no-redeclare, no-undef */
 
 export function useOnEvent(
   target: EventTarget | null | undefined,
@@ -189,4 +188,4 @@ export function useOnEvent(
   }, [target, eventName, stableHandler, options]);
 }
 
-/* eslint-enable no-redeclare, no-undef */
+/* eslint-enable no-undef */

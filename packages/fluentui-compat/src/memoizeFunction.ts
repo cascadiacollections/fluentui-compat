@@ -3,8 +3,6 @@
  * Based on FluentUI utilities with performance enhancements and modern JavaScript features.
  */
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
 // Use a more robust WeakMap detection
 const hasWeakMap = typeof WeakMap !== 'undefined' && WeakMap;
 

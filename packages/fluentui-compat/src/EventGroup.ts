@@ -486,7 +486,6 @@ export class EventGroup {
    * 
    * @public
    */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unused-vars
   public declare(_hasEventName: { eventName: string }): EventGroup {
     // No-op for compatibility
     return this;

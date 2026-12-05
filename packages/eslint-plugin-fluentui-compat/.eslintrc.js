@@ -1,3 +1,11 @@
+const oxlint = require('eslint-plugin-oxlint');
+
+// Flat-config helper; fold its turned-off rules into this legacy eslintrc.
+const oxlintRules = Object.assign(
+  {},
+  ...oxlint.buildFromOxlintConfigFile('./.oxlintrc.json').map((config) => config.rules || {})
+);
+
 module.exports = {
   root: true,
   parser: '@typescript-eslint/parser',
@@ -13,7 +21,8 @@ module.exports = {
   },
   rules: {
     '@typescript-eslint/no-unused-vars': 'error',
-    'no-unused-vars': 'off'
+    'no-unused-vars': 'off',
+    ...oxlintRules
   },
   env: {
     node: true,

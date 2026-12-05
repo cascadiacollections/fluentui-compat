@@ -78,15 +78,13 @@ export function useAsync(): Async {
     };
   }, []); // Empty deps - only run on mount/unmount
   
-  // React DevTools integration - conditional on development mode
-  // Only provide debug value in development to avoid runtime overhead
-  if (process.env.NODE_ENV === 'development') {
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    React.useDebugValue(
-      asyncRef.current,
-      (async) => async ? 'Async(active)' : 'Async(disposed)'
-    );
-  }
+  // Call useDebugValue on every render. React's production build turns the hook
+  // into an empty function, and a conditional call would change hook order between
+  // development and production.
+  React.useDebugValue(
+    process.env.NODE_ENV === 'development' ? asyncRef.current : null,
+    (async) => (async ? 'Async(active)' : 'Async(disposed)')
+  );
   
   // Type assertion is safe - we guarantee initialization above
   // Return value is immutable (same reference on every render)

@@ -51,6 +51,16 @@
        * values will be appended to the end of this string.
        */
       "shellCommand": "node common/scripts/release.js"
+    },
+    {
+      "commandKind": "bulk",
+      "name": "lint",
+      "summary": "Lint each project with Oxlint, then ESLint for rules Oxlint does not cover",
+      "description": "Runs the lint script in every project. Oxlint runs first (including type-aware rules via oxlint-tsgolint). ESLint runs afterwards with eslint-plugin-oxlint so it only reports rules Oxlint cannot. The same lint script is the first step of each project's build, so rush build and CI run it too.",
+      "enableParallelism": true,
+      "ignoreMissingScript": false,
+      "ignoreDependencyOrder": true,
+      "safeForSimultaneousRushProcesses": true
     }
   ],
 

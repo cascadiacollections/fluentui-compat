@@ -2,6 +2,7 @@ const js = require('@eslint/js');
 const tsParser = require('@typescript-eslint/parser');
 const tsPlugin = require('@typescript-eslint/eslint-plugin');
 const globals = require('globals');
+const oxlint = require('eslint-plugin-oxlint');
 
 module.exports = [
   {
@@ -23,5 +24,7 @@ module.exports = [
       '@typescript-eslint/no-unused-vars': 'error',
       'no-unused-vars': 'off'
     }
-  }
+  },
+  // Last, so ESLint skips every rule the Oxlint config already enforces.
+  ...oxlint.buildFromOxlintConfigFile('./.oxlintrc.json')
 ];

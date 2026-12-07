@@ -93,7 +93,7 @@ describe('useOnEvent', () => {
     const addEventListenerSpy = jest.spyOn(window, 'addEventListener');
     const removeEventListenerSpy = jest.spyOn(window, 'removeEventListener');
     
-    const { rerender } = renderHook(
+    const { rerender } = renderHook<void, { target: Window | null }>(
       ({ target }) => {
         useOnEvent(target, 'resize', handler);
       },

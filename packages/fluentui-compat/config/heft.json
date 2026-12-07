@@ -1,3 +1,15 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/heft/v0/heft.schema.json"
+  "$schema": "https://developer.microsoft.com/json-schemas/heft/v0/heft.schema.json",
+  "phasesByName": {
+    "build": {
+      "tasksByName": {
+        "typescript": {
+          "taskPlugin": {
+            "pluginPackage": "@rushstack/heft-typescript-plugin",
+            "pluginName": "typescript-plugin"
+          }
+        }
+      }
+    }
+  }
 }

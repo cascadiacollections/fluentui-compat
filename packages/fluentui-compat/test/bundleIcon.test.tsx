@@ -1,7 +1,16 @@
 import React, { useState } from 'react';
 import { render, fireEvent, screen } from '@testing-library/react';
 import { FluentIcon } from '@fluentui/react-icons';
-import { bundleIcon } from '../src';
+import { bundleIcon, type BundledIconProps } from '../src';
+
+function isMemoComponent(
+  component: React.ComponentType<BundledIconProps>
+): component is React.MemoExoticComponent<React.ComponentType<BundledIconProps>> {
+  // ComponentType does not declare memo's $$typeof, so read it off a
+  // structural view of the same object.
+  const candidate = component as typeof component & { $$typeof?: symbol };
+  return candidate.$$typeof === Symbol.for('react.memo');
+}
 
 // Mock FluentIcon components with render tracking
 let filledRenderCount = 0;
@@ -42,7 +51,9 @@ describe('bundleIcon', () => {
 
   test('should be a function component', () => {
     expect(typeof TestIcon).toBe('object');
-    expect(TestIcon.$$typeof).toBe(Symbol.for('react.memo'));
+    // bundleIcon's public return type is ComponentType, which does not expose
+    // memo's $$typeof. Narrow before reading the exotic-component symbol.
+    expect(isMemoComponent(TestIcon)).toBe(true);
   });
 
   test('should render filled icon when filled=true', () => {

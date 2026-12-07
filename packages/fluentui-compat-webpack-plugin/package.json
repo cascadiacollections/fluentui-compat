@@ -5,9 +5,9 @@
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {
-    "build": "npm run lint && tsc",
+    "build": "npm run lint && node node_modules/@typescript/native/bin/tsc",
     "lint": "oxlint --type-aware src && eslint src",
-    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js"
+    "test": "node node_modules/@typescript/native/bin/tsc --noEmit -p tsconfig.test.json && node --experimental-vm-modules node_modules/jest/bin/jest.js"
   },
   "repository": {
     "type": "git",
@@ -49,9 +49,10 @@
     "jest": "^30.5.0",
     "jest-junit": "^17.0.0",
     "oxlint": "1.96.0",
-    "oxlint-tsgolint": "7.0.2009",
     "ts-jest": "29.4.15",
-    "typescript": "~6.0.3",
+    "tsrs": "7.1.0-rc.1",
+    "typescript": "npm:@typescript/typescript6@6.0.2",
+    "@typescript/native": "npm:typescript@7.1.1-rc",
     "webpack": "^5.110.1"
   },
   "files": [

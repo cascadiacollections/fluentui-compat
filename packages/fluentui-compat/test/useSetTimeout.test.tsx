@@ -145,8 +145,10 @@ describe('useSetTimeout', () => {
   test('should handle clearing non-existent timeout gracefully', () => {
     const { result } = renderHook(() => useSetTimeout());
     
-    // Try to clear a timeout that doesn't exist
-    expect(() => result.current.clearTimeout(999)).not.toThrow();
+    // An id produced by the mock, but never registered through the hook.
+    const untrackedId = mockSetTimeout(() => undefined, 0);
+    mockClearTimeout.mockClear();
+    expect(() => result.current.clearTimeout(untrackedId)).not.toThrow();
     
     // Global clearTimeout should not be called for non-tracked timeouts
     expect(mockClearTimeout).not.toHaveBeenCalled();

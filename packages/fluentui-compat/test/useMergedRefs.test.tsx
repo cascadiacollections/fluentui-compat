@@ -118,8 +118,9 @@ describe('useMergedRefs', () => {
     
     function TestComponent({ value }: { value: number }) {
       const ref = React.createRef<HTMLDivElement>();
-      // Pass the same ref instance to ensure callback stability
-      const stableRef = React.useRef<React.RefObject<HTMLDivElement>>(ref);
+      // Pass the same ref instance to ensure callback stability.
+      // createRef's RefObject includes null in current (React 19 types).
+      const stableRef = React.useRef(ref);
       const mergedRef = useMergedRefs(stableRef.current);
       
       React.useEffect(() => {

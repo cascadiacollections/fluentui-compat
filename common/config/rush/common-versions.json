@@ -20,10 +20,18 @@
    */
   "preferredVersions": {
     /**
-     * When someone asks for "^1.0.0" make sure they get "1.2.3" when working in this repo,
-     * instead of the latest version.
+     * TypeScript 7.1.1-rc is the compiler used by `tsc` (installed as @typescript/native,
+     * whose bin is `tsc`). The package named "typescript" stays on the TypeScript 6
+     * compatibility compiler (@typescript/typescript6) because ts-jest, typescript-eslint,
+     * and Heft's TypeScript plugin still call the classic JavaScript compiler API, which
+     * typescript@7 does not export from its package root. This is the layout those tools
+     * document for TypeScript 7. Bump both pins to 7.1.x stable when it ships, and drop
+     * the compatibility compiler once those tools import typescript/sync.
+     *
+     * @typescript/typescript6's latest release is 6.0.2 (6.0.3 was not published there).
      */
-    // "some-library": "1.2.3"
+    "typescript": "npm:@typescript/typescript6@6.0.2",
+    "@typescript/native": "npm:typescript@7.1.1-rc"
   },
 
   /**

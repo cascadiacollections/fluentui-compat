@@ -1,5 +1,6 @@
 import React from 'react';
-import { bundleIcon, FluentIcon } from '../src';
+import type { FluentIcon } from '@fluentui/react-icons';
+import { bundleIcon } from '../src';
 
 // Example usage of bundleIcon
 // Note: In real usage, these would be actual FluentUI icon components

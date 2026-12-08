@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@cascadiacollections/fluentui-compat-webpack-plugin",
+      "comment": "Typecheck and emit with TypeScript 7.1.1-rc. No public API change. This is an RC pin; move to 7.1.x stable when it ships.",
+      "type": "none"
+    }
+  ],
+  "packageName": "@cascadiacollections/fluentui-compat-webpack-plugin",
+  "email": "kevin@cascadiacollections.com"
+}

@@ -421,16 +421,19 @@ describe('EventGroup', () => {
     });
 
     it('passes event object to callback', () => {
-      let capturedEvent: Event | null = null;
-      
+      // A property write is visible to the callback without control-flow
+      // narrowing the binding to its initial null (which collapses to never
+      // after toBeInstanceOf).
+      const captured: { event?: Event } = {};
+
       eventGroup.on(element, 'click', (event: Event) => {
-        capturedEvent = event;
+        captured.event = event;
       });
-      
+
       element.click();
-      
-      expect(capturedEvent).toBeInstanceOf(Event);
-      expect(capturedEvent?.type).toBe('click');
+
+      expect(captured.event).toBeInstanceOf(Event);
+      expect(captured.event?.type).toBe('click');
     });
 
     it('handles multiple events on same element', () => {

@@ -12,6 +12,7 @@ let _resetCounter = 0;
 // Sentinel objects for special value normalization
 const _nullObject = Object.freeze({ __null: true });
 const _undefinedObject = Object.freeze({ __undefined: true });
+const _negZeroObject = Object.freeze({ __negZero: true });
 
 // Wrapper objects so primitives can be used as WeakMap keys. One entry per
 // distinct primitive, shared by every memoized function.
@@ -218,6 +219,10 @@ function _normalizeArg(val: any): any {
   }
   if (val === undefined) {
     return _undefinedObject;
+  }
+
+  if (Object.is(val, -0)) {
+    return _negZeroObject;
   }
 
   // Objects and functions can be used directly as WeakMap keys

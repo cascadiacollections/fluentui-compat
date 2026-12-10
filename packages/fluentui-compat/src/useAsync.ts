@@ -49,9 +49,21 @@ export function useAsync(): Async {
     asyncRef.current = new Async();
   }
   
+  // Set when the effect's cleanup disposes the instance. React StrictMode runs
+  // mount, cleanup, mount again; the second mount must not keep using the
+  // instance the first cleanup disposed, so it creates a fresh one and
+  // re-renders so callers pick it up.
+  const disposedRef = React.useRef(false);
+  const [, forceRender] = React.useReducer((count: number) => count + 1, 0);
+  
   // Single consolidated effect for cleanup and development warnings
   // Reduces effect overhead compared to multiple useEffect calls
   React.useEffect(() => {
+    if (disposedRef.current) {
+      asyncRef.current = new Async();
+      disposedRef.current = false;
+      forceRender();
+    }
     // Type assertion is safe - we guarantee initialization before effect runs
     const instance = asyncRef.current as Async;
     
@@ -67,6 +79,7 @@ export function useAsync(): Async {
     return () => {
       // Always dispose the instance
       instance.dispose();
+      disposedRef.current = true;
       
       // Development warnings for common mistakes
       if (isDevelopment && startTime !== undefined) {

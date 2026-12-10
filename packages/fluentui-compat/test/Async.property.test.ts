@@ -1,0 +1,113 @@
+import { Async } from '../src/Async';
+import { mulberry32, randInt } from './prng';
+
+const SEEDS = [1, 2, 3, 42, 1337, 2026];
+
+describe('Async (property tests)', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  test('clearTimeout with the returned id cancels the timeout', () => {
+    const async = new Async();
+    const cb = jest.fn();
+    // Burn a few ids so the native id and the internal pool id differ.
+    for (let i = 0; i < 5; i++) setTimeout(() => undefined, 0);
+    const id = async.setTimeout(cb, 100);
+    async.clearTimeout(id);
+    jest.advanceTimersByTime(200);
+    expect(cb).not.toHaveBeenCalled();
+    async.dispose();
+  });
+
+  test('clearInterval with the returned id stops the interval', () => {
+    const async = new Async();
+    const cb = jest.fn();
+    for (let i = 0; i < 5; i++) setTimeout(() => undefined, 0);
+    const id = async.setInterval(cb, 10);
+    jest.advanceTimersByTime(25);
+    const callsBeforeClear = cb.mock.calls.length;
+    async.clearInterval(id);
+    jest.advanceTimersByTime(100);
+    expect(cb.mock.calls.length).toBe(callsBeforeClear);
+    async.dispose();
+  });
+
+  test('cancelAnimationFrame with the returned id cancels the frame', () => {
+    const async = new Async();
+    const cb = jest.fn();
+    for (let i = 0; i < 5; i++) requestAnimationFrame(() => undefined);
+    const id = async.requestAnimationFrame(cb);
+    async.cancelAnimationFrame(id);
+    jest.advanceTimersByTime(100);
+    expect(cb).not.toHaveBeenCalled();
+    async.dispose();
+  });
+
+  test('a timeout scheduled from inside a fired timeout callback still runs', () => {
+    const async = new Async();
+    const inner = jest.fn();
+    async.setTimeout(() => {
+      async.setTimeout(inner, 50);
+    }, 10);
+    jest.advanceTimersByTime(100);
+    expect(inner).toHaveBeenCalledTimes(1);
+    async.dispose();
+  });
+
+  test('debounce.cancel() prevents the pending trailing call', () => {
+    const async = new Async();
+    const fn = jest.fn();
+    const debounced = async.debounce(fn, 100);
+    debounced();
+    debounced.cancel();
+    jest.advanceTimersByTime(500);
+    expect(fn).not.toHaveBeenCalled();
+    async.dispose();
+  });
+
+  test('debounce: repeated calls inside the wait window still produce one trailing call', () => {
+    const async = new Async();
+    const fn = jest.fn();
+    const debounced = async.debounce(fn, 100);
+    debounced(1);
+    jest.advanceTimersByTime(50);
+    debounced(2); // timer at t=100 fires early, must reschedule from its own callback
+    jest.advanceTimersByTime(500);
+    expect(fn).toHaveBeenCalledTimes(1);
+    expect(fn).toHaveBeenLastCalledWith(2);
+    async.dispose();
+  });
+
+  test.each(SEEDS)('random setTimeout/clearTimeout schedule matches a model (seed %i)', (seed) => {
+    const rand = mulberry32(seed);
+    const async = new Async();
+    const fired = new Set<number>();
+    const expected = new Set<number>();
+    const live: Array<{ key: number; id: number }> = [];
+    let key = 0;
+
+    for (let step = 0; step < 60; step++) {
+      const op = rand();
+      if (op < 0.5) {
+        const k = key++;
+        const delay = randInt(rand, 0, 50);
+        const id = async.setTimeout(() => fired.add(k), delay);
+        live.push({ key: k, id });
+        expected.add(k);
+      } else if (op < 0.8 && live.length) {
+        const [victim] = live.splice(randInt(rand, 0, live.length - 1), 1);
+        async.clearTimeout(victim.id);
+        if (!fired.has(victim.key)) expected.delete(victim.key);
+      } else {
+        jest.advanceTimersByTime(randInt(rand, 0, 30));
+      }
+    }
+    jest.advanceTimersByTime(1000);
+    expect([...fired].sort((a, b) => a - b)).toEqual([...expected].sort((a, b) => a - b));
+    async.dispose();
+  });
+});

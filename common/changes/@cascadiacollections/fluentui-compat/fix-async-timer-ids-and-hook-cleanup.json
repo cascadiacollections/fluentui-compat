@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@cascadiacollections/fluentui-compat",
+      "comment": "Fix Async clearTimeout, clearInterval and cancelAnimationFrame not cancelling, and timeouts scheduled from a timeout callback being dropped (which broke debounce). memoizeFunction no longer treats -0 as 0. useAsync works under StrictMode, useMergedRefs passes through React 19 ref cleanups, and useSetTimeout ignores calls after unmount.",
+      "type": "patch"
+    }
+  ],
+  "packageName": "@cascadiacollections/fluentui-compat",
+  "email": "706967+KevinTCoughlin@users.noreply.github.com"
+}

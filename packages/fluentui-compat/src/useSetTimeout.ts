@@ -72,8 +72,13 @@ export const useSetTimeout = (): UseSetTimeoutReturnType => {
   // Use Set for O(1) operations instead of Record
   const timeoutIds = React.useRef<Set<TimeoutId>>(new Set());
   
+  // Set on unmount so a setTimeout call that arrives later (for example from a
+  // promise that resolves after unmount) is ignored instead of leaking a timer.
+  const unmounted = React.useRef(false);
+  
   // Cleanup function
   React.useEffect(() => {
+    unmounted.current = false;
     const currentTimeoutIds = timeoutIds.current;
     return () => {
       // Clear all active timeouts on unmount
@@ -81,6 +86,7 @@ export const useSetTimeout = (): UseSetTimeoutReturnType => {
         clearTimeout(id);
       });
       currentTimeoutIds.clear();
+      unmounted.current = true;
     };
   }, []);
 
@@ -113,6 +119,10 @@ export const useSetTimeout = (): UseSetTimeoutReturnType => {
             'This might not be the intended behavior.'
           );
         }
+      }
+      
+      if (unmounted.current) {
+        return undefined as unknown as TimeoutId;
       }
       
       const id = setTimeout(() => {

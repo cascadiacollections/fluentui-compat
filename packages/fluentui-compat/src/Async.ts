@@ -16,62 +16,25 @@ const NOOP = (): void => { /* intentionally empty */ };
 const EMPTY_ARRAY: readonly any[] = Object.freeze([]);
 
 /**
- * Efficient ID pool manager that reuses numeric identifiers to reduce memory allocation overhead.
- * This is particularly beneficial when creating/destroying many short-lived timers.
- * 
- * @internal
- */
-class AsyncIdPool {
-  /** Pool of reusable IDs to minimize memory allocations */
-  private static readonly _idPool: number[] = [];
-  
-  /** Incrementing counter for generating unique IDs when pool is empty */
-  private static _idCounter = 0;
-  
-  /** Maximum pool size to prevent unbounded memory growth */
-  private static readonly MAX_POOL_SIZE = 100;
-  
-  /**
-   * Retrieves an ID from the pool or generates a new one if pool is empty.
-   * @returns A unique numeric identifier
-   */
-  static acquire(): number {
-    return this._idPool.pop() ?? ++this._idCounter;
-  }
-  
-  /**
-   * Returns an ID to the pool for reuse, unless pool is at capacity.
-   * @param id - The ID to return to the pool
-   */
-  static release(id: number): void {
-    if (this._idPool.length < this.MAX_POOL_SIZE) {
-      this._idPool.push(id);
-    }
-  }
-}
-
-/**
  * Centralized timer management system that provides batch operations and efficient cleanup.
  * This reduces system calls and improves performance when managing multiple timers.
  * 
  * @internal
  */
 class AsyncTimerManager {
-  /** Map of timer IDs to their cleanup functions */
-  private readonly _activeTimers = new Map<number, () => void>();
-  
-  /** Batch clear operation timeout ID */
-  private _batchClearTimeoutId: number | null = null;
-  
-  /** Set of timer IDs pending batch removal */
-  private readonly _pendingRemovals = new Set<number>();
+  /**
+   * Cleanup functions keyed by the ID handed back to the caller, prefixed by
+   * kind ('t' for timeouts and intervals, 'r' for animation frames), because
+   * timer and animation-frame IDs come from separate counters and can collide.
+   */
+  private readonly _activeTimers = new Map<string, () => void>();
   
   /**
    * Registers a timer with its cleanup function.
    * @param timerId - Unique identifier for the timer
    * @param cleanupFunction - Function to call when clearing this timer
    */
-  addTimer(timerId: number, cleanupFunction: () => void): void {
+  addTimer(timerId: string, cleanupFunction: () => void): void {
     this._activeTimers.set(timerId, cleanupFunction);
   }
   
@@ -80,7 +43,7 @@ class AsyncTimerManager {
    * @param timerId - The timer ID to remove
    * @returns true if timer was found and removed, false otherwise
    */
-  removeTimer(timerId: number): boolean {
+  removeTimer(timerId: string): boolean {
     const cleanupFunction = this._activeTimers.get(timerId);
     if (cleanupFunction) {
       this._activeTimers.delete(timerId);
@@ -91,31 +54,13 @@ class AsyncTimerManager {
   }
   
   /**
-   * Schedules a timer for batch removal to improve performance when removing many timers.
-   * This reduces the number of immediate cleanup operations.
-   * @param timerId - The timer ID to schedule for removal
+   * Stops tracking a timer that has already fired, without cancelling anything.
+   * Called synchronously before the callback runs, so a timer the callback
+   * schedules (which may reuse the same native ID) is never removed by mistake.
+   * @param timerId - The timer ID to forget
    */
-  scheduleTimerRemoval(timerId: number): void {
-    this._pendingRemovals.add(timerId);
-    
-    // Schedule batch processing if not already scheduled
-    if (this._batchClearTimeoutId === null) {
-      this._batchClearTimeoutId = setTimeout(() => {
-        this._processBatchRemovals();
-      }, 0);
-    }
-  }
-  
-  /**
-   * Processes all pending timer removals in a single batch operation.
-   * @internal
-   */
-  private _processBatchRemovals(): void {
-    for (const pendingTimerId of this._pendingRemovals) {
-      this.removeTimer(pendingTimerId);
-    }
-    this._pendingRemovals.clear();
-    this._batchClearTimeoutId = null;
+  forgetTimer(timerId: string): void {
+    this._activeTimers.delete(timerId);
   }
   
   /**
@@ -123,20 +68,12 @@ class AsyncTimerManager {
    * Called during instance disposal.
    */
   clearAllTimers(): void {
-    // Cancel pending batch operation
-    if (this._batchClearTimeoutId !== null) {
-      clearTimeout(this._batchClearTimeoutId);
-      this._batchClearTimeoutId = null;
-    }
-    
     // Clean up all active timers
     for (const cleanupFunction of this._activeTimers.values()) {
       cleanupFunction();
     }
     
-    // Clear all collections
     this._activeTimers.clear();
-    this._pendingRemovals.clear();
   }
   
   /**
@@ -362,8 +299,6 @@ export class Async {
       return 0;
     }
     
-    // Get a reusable internal ID for tracking
-    const internalTrackingId = AsyncIdPool.acquire();
     let nativeTimeoutId: number;
     
     /**
@@ -371,12 +306,8 @@ export class Async {
      * This approach ensures proper cleanup even if the callback throws.
      */
     const wrappedCallback = (): void => {
-      // Schedule cleanup using batch operations for performance
-      this._timerManager.scheduleTimerRemoval(internalTrackingId);
-      
-      // Return ID to pool for reuse
-      AsyncIdPool.release(internalTrackingId);
-      
+      // Stop tracking before running the callback, so a timeout it schedules is kept.
+      this._timerManager.forgetTimer('t' + nativeTimeoutId);
       try {
         // Execute callback with proper context binding
         callback.call(this._parent);
@@ -389,7 +320,7 @@ export class Async {
     nativeTimeoutId = setTimeout(wrappedCallback, duration);
     
     // Register with timer manager for cleanup tracking
-    this._timerManager.addTimer(internalTrackingId, () => clearTimeout(nativeTimeoutId));
+    this._timerManager.addTimer('t' + nativeTimeoutId, () => clearTimeout(nativeTimeoutId));
     
     // Track performance metrics in development mode
     this._incrementDevelopmentMetric('timeoutCount');
@@ -404,7 +335,7 @@ export class Async {
    * @public
    */
   public clearTimeout(timerId: number): void {
-    this._timerManager.removeTimer(timerId);
+    this._timerManager.removeTimer('t' + timerId);
   }
 
   /**
@@ -459,7 +390,6 @@ export class Async {
       return 0;
     }
     
-    const internalTrackingId = AsyncIdPool.acquire();
     let nativeIntervalId: number;
     
     /**
@@ -476,10 +406,9 @@ export class Async {
     
     nativeIntervalId = setInterval(wrappedCallback, duration);
     
-    // Register cleanup function that handles both native cleanup and ID recycling
-    this._timerManager.addTimer(internalTrackingId, () => {
+    // Keyed by the returned ID so clearInterval finds it
+    this._timerManager.addTimer('t' + nativeIntervalId, () => {
       clearInterval(nativeIntervalId);
-      AsyncIdPool.release(internalTrackingId);
     });
     
     this._incrementDevelopmentMetric('intervalCount');
@@ -494,7 +423,7 @@ export class Async {
    * @public
    */
   public clearInterval(intervalId: number): void {
-    this._timerManager.removeTimer(intervalId);
+    this._timerManager.removeTimer('t' + intervalId);
   }
 
   /**
@@ -762,7 +691,6 @@ export class Async {
       return 0;
     }
     
-    const internalTrackingId = AsyncIdPool.acquire();
     let nativeFrameId: number;
     
     /**
@@ -770,8 +698,7 @@ export class Async {
      */
     const wrappedAnimationCallback = (): void => {
       // Clean up tracking immediately after execution
-      this._timerManager.scheduleTimerRemoval(internalTrackingId);
-      AsyncIdPool.release(internalTrackingId);
+      this._timerManager.forgetTimer('r' + nativeFrameId);
       
       try {
         callback.call(this._parent);
@@ -787,7 +714,7 @@ export class Async {
       : windowContext.setTimeout(wrappedAnimationCallback, 16);
     
     // Register appropriate cleanup function based on the method used
-    this._timerManager.addTimer(internalTrackingId, () => {
+    this._timerManager.addTimer('r' + nativeFrameId, () => {
       if (windowContext.cancelAnimationFrame) {
         windowContext.cancelAnimationFrame(nativeFrameId);
       } else {
@@ -809,7 +736,7 @@ export class Async {
    */
   public cancelAnimationFrame(frameId: number, targetElement?: Element | null): void {
     void targetElement;
-    this._timerManager.removeTimer(frameId);
+    this._timerManager.removeTimer('r' + frameId);
   }
 
   /**

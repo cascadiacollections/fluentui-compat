@@ -121,7 +121,10 @@ export function useMergedRefs<T = any>(
 ): React.RefCallback<T> {
   return React.useCallback(
     (instance: T | null) => {
-      // Update all provided refs with the new instance
+      // Update all provided refs with the new instance, collecting how to undo each.
+      // React 19 calls the returned cleanup instead of calling the ref with null,
+      // so a callback ref's own cleanup must be passed through; React 18 ignores it.
+      const cleanups: Array<() => void> = [];
       refs.forEach(ref => {
         if (ref === null || ref === undefined) {
           // Skip null/undefined refs
@@ -130,13 +133,20 @@ export function useMergedRefs<T = any>(
         
         if (typeof ref === 'function') {
           // Callback ref - call it with the instance
-          ref(instance);
+          const cleanup = ref(instance);
+          cleanups.push(typeof cleanup === 'function' ? cleanup : () => ref(null));
         } else {
           // RefObject - update the current property
           // Cast to mutable ref to allow assignment
           (ref as React.MutableRefObject<T | null>).current = instance;
+          cleanups.push(() => {
+            (ref as React.MutableRefObject<T | null>).current = null;
+          });
         }
       });
+      return () => {
+        cleanups.forEach(cleanup => cleanup());
+      };
     },
     // The dependency list is the rest parameter itself, so it cannot be an array literal.
     // oxlint-disable-next-line react-hooks/exhaustive-deps

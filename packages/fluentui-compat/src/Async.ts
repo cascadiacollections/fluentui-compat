@@ -592,22 +592,27 @@ export class Async {
       
       // Handle user-initiated calls
       if (isUserCall) {
-        // Execute immediately if leading is enabled and enough time has passed
-        if (enableLeadingExecution && currentTime - debounceState.lastCallTime >= wait) {
-          shouldExecuteImmediately = true;
+        // A call at least `wait` after the previous one starts a new burst.
+        if (currentTime - debounceState.lastCallTime >= wait) {
+          // maxWait counts from the start of the burst. Counting from a run
+          // long ago made the trailing timer negative and spin until `wait`.
+          debounceState.lastExecutionTime = currentTime;
+          // Execute immediately if leading is enabled
+          shouldExecuteImmediately = enableLeadingExecution;
         }
         debounceState.lastCallTime = currentTime;
       }
-      
+
       const timeSinceLastCall = currentTime - debounceState.lastCallTime;
       let waitTimeRemaining = wait - timeSinceLastCall;
       const timeSinceLastExecution = currentTime - debounceState.lastExecutionTime;
-      
-      // Check if maxWait has been exceeded
-      const hasMaxWaitExpired = maxWaitTime !== undefined && 
-        maxWaitTime !== null && 
-        timeSinceLastExecution >= maxWaitTime && 
-        debounceState.pendingTimeoutId !== null;
+
+      // Check if maxWait has been exceeded. The trailing timer clears
+      // pendingTimeoutId before it gets here, so it counts as pending too.
+      const hasMaxWaitExpired = maxWaitTime !== undefined &&
+        maxWaitTime !== null &&
+        timeSinceLastExecution >= maxWaitTime &&
+        (debounceState.pendingTimeoutId !== null || !isUserCall);
       
       // Execute immediately under various conditions
       if (timeSinceLastCall >= wait || hasMaxWaitExpired || shouldExecuteImmediately) {

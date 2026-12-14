@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@cascadiacollections/fluentui-compat",
+      "comment": "Async: debounce with `maxWait` now runs once `maxWait` has passed even when no further call arrives, and counts `maxWait` from the start of each burst. It used to wait for `wait` after the last call instead, rescheduling 0ms timers until then.",
+      "type": "patch"
+    }
+  ],
+  "packageName": "@cascadiacollections/fluentui-compat",
+  "email": "706967+KevinTCoughlin@users.noreply.github.com"
+}

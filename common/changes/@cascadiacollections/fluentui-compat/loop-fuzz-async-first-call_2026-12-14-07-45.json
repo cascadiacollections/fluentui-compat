@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@cascadiacollections/fluentui-compat",
+      "comment": "Async: the first throttle call and the first leading debounce call run at once, also during the first `wait` milliseconds after page load. A leading-only debounce used to drop that call, and a throttle used to delay it.",
+      "type": "patch"
+    }
+  ],
+  "packageName": "@cascadiacollections/fluentui-compat",
+  "email": "706967+KevinTCoughlin@users.noreply.github.com"
+}

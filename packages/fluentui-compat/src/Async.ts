@@ -456,7 +456,9 @@ export class Async {
      * Using a single object reduces pointer chasing and improves CPU cache efficiency.
      */
     const throttleState = {
-      lastExecutionTime: 0,
+      // Never ran. Not 0: performance.now() counts from page load, so on a
+      // fresh page 0 is less than `wait` ago and the leading call would wait.
+      lastExecutionTime: -Infinity,
       lastResult: undefined as ReturnType<T>,
       lastArguments: EMPTY_ARRAY as readonly any[],
       pendingTimeoutId: null as number | null,
@@ -546,7 +548,9 @@ export class Async {
      * Optimized memory layout for better cache performance.
      */
     const debounceState = {
-      lastCallTime: 0,
+      // Never called. Not 0: performance.now() counts from page load, so on a
+      // fresh page 0 is less than `wait` ago and a leading call would be lost.
+      lastCallTime: -Infinity,
       lastExecutionTime: performance.now(),
       lastResult: undefined as ReturnType<T>,
       lastArguments: EMPTY_ARRAY as readonly any[],

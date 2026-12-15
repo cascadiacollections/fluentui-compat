@@ -72,8 +72,8 @@ export const useSetTimeout = (): UseSetTimeoutReturnType => {
   // Use Set for O(1) operations instead of Record
   const timeoutIds = React.useRef<Set<TimeoutId>>(new Set());
 
-  // Set on unmount so a setTimeout call that arrives later (for example from a
-  // promise that resolves after unmount) is ignored instead of leaking a timer.
+  // Set on unmount so a timeout that fires later (for example one scheduled by
+  // a promise that resolves after unmount) does not run its callback.
   const unmounted = React.useRef(false);
 
   // Cleanup function
@@ -122,14 +122,15 @@ export const useSetTimeout = (): UseSetTimeoutReturnType => {
           }
         }
 
-        if (unmounted.current) {
-          return undefined as unknown as TimeoutId;
-        }
-
+        // Check for unmount when the timeout fires, not now. Under StrictMode a
+        // child's effect runs before this hook's effect remounts, so a call
+        // made while `unmounted` is still set must not be dropped.
         const id = setTimeout(() => {
           // Auto-cleanup: remove from tracking when timeout executes
           timeoutIds.current.delete(id);
-          callback();
+          if (!unmounted.current) {
+            callback();
+          }
         }, duration);
 
         timeoutIds.current.add(id);

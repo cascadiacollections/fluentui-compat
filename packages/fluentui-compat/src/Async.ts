@@ -268,6 +268,12 @@ export class Async {
    * @internal
    */
   private _getCachedWindow(targetElement?: Element | null): Window | null {
+    // An element may belong to another window (an iframe), so look it up
+    // rather than hand back the window cached for an earlier call.
+    if (targetElement) {
+      return getWindow(targetElement) ?? null;
+    }
+
     const currentTime = performance.now();
 
     // Return cached window if still valid
@@ -657,10 +663,12 @@ export class Async {
           );
         }
 
-        debounceState.pendingTimeoutId = this.setTimeout(() => {
-          debounceState.pendingTimeoutId = null;
-          processDebounceCall();
-        }, waitTimeRemaining);
+        // A disposed instance returns 0 and schedules nothing, so 0 is not pending.
+        debounceState.pendingTimeoutId =
+          this.setTimeout(() => {
+            debounceState.pendingTimeoutId = null;
+            processDebounceCall();
+          }, waitTimeRemaining) || null;
       }
 
       return debounceState.lastResult;

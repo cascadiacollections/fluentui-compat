@@ -1,0 +1,16 @@
+{
+  "changes": [
+    {
+      "packageName": "@cascadiacollections/fluentui-compat",
+      "comment": "EventGroup: `off()` with no target removes every listener but no longer disposes the group, so later `on()` calls work, as in Fluent v8. `off()` options now match by capture flag, like `removeEventListener`, so an equal options object or `{ capture: true }` for `true` removes the listener. useOnEvent: an inline options object no longer re-adds the listener on every render, which also made `{ once: true }` fire again after a re-render. useSetTimeout: a timeout a child effect schedules during a StrictMode remount is no longer dropped. Async: `requestAnimationFrame` and `setImmediate` use the window of the given element instead of a window cached by an earlier call, and a debounced call made after `dispose()` no longer reports `pending()`.",
+      "type": "patch"
+    },
+    {
+      "packageName": "@cascadiacollections/fluentui-compat",
+      "comment": "Match the `@fluentui/react-hooks` signatures that the ESLint plugin migrates to this package: `useOnEvent` accepts a ref object, `useId` takes an optional `providedId` it returns when set, and the `useMergedRefs` result exposes the attached element as `current`.",
+      "type": "minor"
+    }
+  ],
+  "packageName": "@cascadiacollections/fluentui-compat",
+  "email": "706967+KevinTCoughlin@users.noreply.github.com"
+}

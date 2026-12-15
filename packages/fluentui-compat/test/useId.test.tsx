@@ -113,4 +113,52 @@ describe('useId', () => {
     expect(result.current.id2).toMatch(/^second/);
     expect(result.current.id3).toMatch(/^third/);
   });
+
+  describe('without React.useId (React 16 and 17)', () => {
+    afterEach(() => {
+      jest.dontMock('react');
+    });
+
+    // The fallback only needs useRef, so a stand-in React lets it run directly.
+    const loadLegacy = (ref: { current: unknown }) => {
+      let mod!: typeof import('../src/useId');
+      jest.isolateModules(() => {
+        jest.doMock('react', () => ({ useRef: () => ref }));
+        mod = require('../src/useId');
+      });
+      return mod;
+    };
+
+    it('numbers ids from the shared counter and keeps them across renders', () => {
+      const ref = { current: null };
+      const legacy = loadLegacy(ref);
+      legacy.resetIdCounter(41);
+
+      expect(legacy.useId('field')).toBe('field__42');
+      // A re-render reuses the same ref, so the id does not change.
+      expect(legacy.useId('field')).toBe('field__42');
+    });
+
+    it('uses the default prefix and a provided id', () => {
+      const legacy = loadLegacy({ current: null });
+      legacy.resetIdCounter();
+
+      expect(legacy.useId(undefined, 'given')).toBe('given');
+      expect(loadLegacy({ current: null }).useId()).toMatch(/^id__\d+$/);
+    });
+  });
+
+  it('prefers a provided id and falls back when it is empty', () => {
+    const { result, rerender } = renderHook(
+      ({ id }: { id?: string }) => useId('field', id),
+      { initialProps: { id: '' } },
+    );
+    expect(result.current).toMatch(/^field/);
+    const generated = result.current;
+
+    rerender({ id: 'from-props' });
+    expect(result.current).toBe('from-props');
+    rerender({ id: '' });
+    expect(result.current).toBe(generated);
+  });
 });

@@ -18,7 +18,8 @@ import * as React from 'react';
  * - **SSR compatible**: Works correctly with server-side rendering
  *
  * @param refs - Array of refs to merge (callback refs, ref objects, or null/undefined)
- * @returns A single callback ref that updates all provided refs
+ * @returns A single callback ref that updates all provided refs. Like
+ * `@fluentui/react-hooks`, it also exposes the attached element as `current`.
  *
  * @example
  * ```typescript
@@ -118,9 +119,13 @@ import * as React from 'react';
  */
 export function useMergedRefs<T = any>(
   ...refs: Array<React.Ref<T> | undefined | null>
-): React.RefCallback<T> {
-  return React.useCallback(
-    (instance: T | null) => {
+): React.RefCallback<T> & { current: T | null } {
+  type MergedRef = React.RefCallback<T> & { current: T | null };
+  const merged = React.useCallback(
+    function mergedRef(instance: T | null) {
+      // Expose the element on the merged ref itself, as @fluentui/react-hooks does.
+      (mergedRef as MergedRef).current = instance;
+
       // Update all provided refs with the new instance, collecting how to undo each.
       // React 19 calls the returned cleanup instead of calling the ref with null,
       // so a callback ref's own cleanup must be passed through; React 18 ignores it.
@@ -147,11 +152,19 @@ export function useMergedRefs<T = any>(
         }
       });
       return () => {
+        (mergedRef as MergedRef).current = null;
         cleanups.forEach((cleanup) => cleanup());
       };
     },
     // The dependency list is the rest parameter itself, so it cannot be an array literal.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
     refs,
-  );
+  ) as MergedRef;
+
+  // A new callback has not been attached yet.
+  if (!Object.prototype.hasOwnProperty.call(merged, 'current')) {
+    merged.current = null;
+  }
+
+  return merged;
 }

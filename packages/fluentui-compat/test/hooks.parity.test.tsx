@@ -102,6 +102,20 @@ describe('@fluentui/react-hooks parity', () => {
     expect(handler).toHaveBeenCalledTimes(1);
   });
 
+  test('useOnEvent listens on window even when a global named `current` exists', () => {
+    const element = document.createElement('div');
+    (window as any).current = element;
+    try {
+      const handler = jest.fn();
+      renderHook(() => useOnEvent(window, 'resize', handler));
+
+      window.dispatchEvent(new Event('resize'));
+      expect(handler).toHaveBeenCalledTimes(1);
+    } finally {
+      delete (window as any).current;
+    }
+  });
+
   test('useOnEvent ignores a ref object that is still empty', () => {
     const ref = { current: null };
     expect(() =>

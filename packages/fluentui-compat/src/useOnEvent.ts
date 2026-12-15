@@ -200,7 +200,12 @@ export function useOnEvent(
     }
 
     // Like @fluentui/react-hooks, accept a ref object and use its element.
-    const element = target && 'current' in target ? target.current : target;
+    // Check for an event target first: `window` can have a `current` global.
+    const element = !target
+      ? null
+      : _isEventTarget(target)
+        ? target
+        : target.current;
     if (!element || typeof element.addEventListener !== 'function') {
       return undefined;
     }
@@ -226,4 +231,10 @@ export function useOnEvent(
     once,
     signal,
   ]);
+}
+
+function _isEventTarget(
+  target: EventTarget | RefObject<EventTarget | null | undefined>,
+): target is EventTarget {
+  return typeof (target as EventTarget).addEventListener === 'function';
 }

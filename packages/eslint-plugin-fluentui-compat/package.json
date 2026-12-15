@@ -7,6 +7,8 @@
   "scripts": {
     "build": "npm run lint && node node_modules/@typescript/native/bin/tsc",
     "lint": "oxlint --type-aware src && eslint src --ext .ts",
+    "format": "oxfmt --disable-nested-config .",
+    "format:check": "oxfmt --check --disable-nested-config .",
     "test": "node node_modules/@typescript/native/bin/tsc --noEmit -p tsconfig.test.json && jest"
   },
   "repository": {
@@ -37,9 +39,10 @@
     "@typescript-eslint/eslint-plugin": "^7.18.0",
     "@typescript-eslint/parser": "^7.18.0",
     "eslint": "^8.57.1",
-    "eslint-plugin-oxlint": "1.96.0",
+    "eslint-plugin-oxlint": "1.98.0",
     "jest": "^30.2.0",
-    "oxlint": "1.96.0",
+    "oxfmt": "0.83.0",
+    "oxlint": "1.98.0",
     "ts-jest": "^29.4.5",
     "tsrs": "7.1.0-rc.1",
     "typescript": "npm:@typescript/typescript6@6.0.2",

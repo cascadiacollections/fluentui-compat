@@ -19,9 +19,9 @@ describe('FluentThemeConsumer', () => {
     render(
       <FluentThemeConsumer>
         <div data-testid="child">Test Content</div>
-      </FluentThemeConsumer>
+      </FluentThemeConsumer>,
     );
-    
+
     expect(screen.getByTestId('child')).toBeInTheDocument();
     expect(screen.getByTestId('child')).toHaveTextContent('Test Content');
   });
@@ -30,9 +30,9 @@ describe('FluentThemeConsumer', () => {
     render(
       <FluentThemeConsumer className="custom-class">
         <div data-testid="child">Test Content</div>
-      </FluentThemeConsumer>
+      </FluentThemeConsumer>,
     );
-    
+
     // The className should be applied to the wrapper div
     const parent = screen.getByTestId('child').parentElement;
     expect(parent).toHaveClass('custom-class');
@@ -40,32 +40,34 @@ describe('FluentThemeConsumer', () => {
 
   test('should provide theme context when overrides are specified', () => {
     const themeOverrides = { colorBrandBackground: '#ff0000' };
-    
+
     render(
       <FluentThemeConsumer themeOverrides={themeOverrides}>
         <ThemeConsumerTestComponent />
-      </FluentThemeConsumer>
+      </FluentThemeConsumer>,
     );
-    
-    expect(screen.getByTestId('theme-consumer')).toHaveTextContent('Theme has 1 keys');
+
+    expect(screen.getByTestId('theme-consumer')).toHaveTextContent(
+      'Theme has 1 keys',
+    );
   });
 
   test('should merge with parent theme context', () => {
     const parentTheme = webLightTheme;
     const themeOverrides = { colorBrandBackground: '#ff0000' };
-    
+
     render(
       <ThemeContext.Provider value={parentTheme}>
         <FluentThemeConsumer themeOverrides={themeOverrides}>
           <ThemeConsumerTestComponent />
         </FluentThemeConsumer>
-      </ThemeContext.Provider>
+      </ThemeContext.Provider>,
     );
-    
+
     // Should have more keys due to merging with parent theme
     const themeText = screen.getByTestId('theme-consumer').textContent;
     expect(themeText).toMatch(/Theme has \d+ keys/);
-    
+
     // Should have more than just 1 key (the override)
     const keyCount = parseInt(themeText!.match(/\d+/)![0]);
     expect(keyCount).toBeGreaterThan(1);
@@ -73,13 +75,13 @@ describe('FluentThemeConsumer', () => {
 
   test('should add data-theme-override attribute when overrides are provided', () => {
     const themeOverrides = { colorBrandBackground: '#ff0000' };
-    
+
     render(
       <FluentThemeConsumer themeOverrides={themeOverrides}>
         <div data-testid="child">Test Content</div>
-      </FluentThemeConsumer>
+      </FluentThemeConsumer>,
     );
-    
+
     const parent = screen.getByTestId('child').parentElement;
     expect(parent).toHaveAttribute('data-theme-override');
   });
@@ -88,9 +90,9 @@ describe('FluentThemeConsumer', () => {
     render(
       <FluentThemeConsumer>
         <div data-testid="child">Test Content</div>
-      </FluentThemeConsumer>
+      </FluentThemeConsumer>,
     );
-    
+
     const parent = screen.getByTestId('child').parentElement;
     expect(parent).not.toHaveAttribute('data-theme-override');
   });
@@ -99,16 +101,18 @@ describe('FluentThemeConsumer', () => {
     const themeOverrides = {
       colorBrandBackground: '#ff0000',
       colorBrandForeground1: '#ffffff',
-      fontSizeBase300: '14px'
+      fontSizeBase300: '14px',
     };
-    
+
     render(
       <FluentThemeConsumer themeOverrides={themeOverrides}>
         <ThemeConsumerTestComponent />
-      </FluentThemeConsumer>
+      </FluentThemeConsumer>,
     );
-    
-    expect(screen.getByTestId('theme-consumer')).toHaveTextContent('Theme has 3 keys');
+
+    expect(screen.getByTestId('theme-consumer')).toHaveTextContent(
+      'Theme has 3 keys',
+    );
   });
 
   test('should memoize merged theme to prevent unnecessary re-renders', () => {
@@ -116,18 +120,24 @@ describe('FluentThemeConsumer', () => {
       const theme = React.useContext(ThemeContext);
       const renderCount = React.useRef(0);
       renderCount.current++;
-      
+
       return (
         <div data-testid="render-count">
-          Renders: {renderCount.current}, Theme keys: {theme ? Object.keys(theme).length : 0}
+          Renders: {renderCount.current}, Theme keys:{' '}
+          {theme ? Object.keys(theme).length : 0}
         </div>
       );
     });
 
-    const TestWrapper: React.FC<{ triggerUpdate: number }> = ({ triggerUpdate }) => {
+    const TestWrapper: React.FC<{ triggerUpdate: number }> = ({
+      triggerUpdate,
+    }) => {
       // Keep themeOverrides stable to test memoization
-      const themeOverrides = React.useMemo(() => ({ colorBrandBackground: '#ff0000' }), []);
-      
+      const themeOverrides = React.useMemo(
+        () => ({ colorBrandBackground: '#ff0000' }),
+        [],
+      );
+
       return (
         <FluentThemeConsumer themeOverrides={themeOverrides}>
           <ThemeRenderCountComponent />
@@ -137,12 +147,12 @@ describe('FluentThemeConsumer', () => {
     };
 
     const { rerender } = render(<TestWrapper triggerUpdate={1} />);
-    
+
     expect(screen.getByTestId('render-count')).toHaveTextContent('Renders: 1');
-    
+
     // Trigger parent re-render with same theme overrides
     rerender(<TestWrapper triggerUpdate={2} />);
-    
+
     // The memoized theme consumer should not cause the inner component to re-render
     // because themeOverrides are memoized and FluentThemeConsumer is memoized
     expect(screen.getByTestId('render-count')).toHaveTextContent('Renders: 1');

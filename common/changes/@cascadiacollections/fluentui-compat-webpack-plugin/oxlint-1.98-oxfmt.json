@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@cascadiacollections/fluentui-compat-webpack-plugin",
+      "comment": "Bump Oxlint and eslint-plugin-oxlint to 1.98.0, and format the package with Oxfmt 0.83.0. Dev tooling only.",
+      "type": "none"
+    }
+  ],
+  "packageName": "@cascadiacollections/fluentui-compat-webpack-plugin",
+  "email": "cursoragent@cursor.com"
+}

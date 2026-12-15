@@ -13,18 +13,18 @@ module.exports = [
       sourceType: 'module',
       globals: {
         ...globals.node,
-        ...globals.jest
-      }
+        ...globals.jest,
+      },
     },
     plugins: {
-      '@typescript-eslint': tsPlugin
+      '@typescript-eslint': tsPlugin,
     },
     rules: {
       ...js.configs.recommended.rules,
       '@typescript-eslint/no-unused-vars': 'error',
-      'no-unused-vars': 'off'
-    }
+      'no-unused-vars': 'off',
+    },
   },
   // Last, so ESLint skips every rule the Oxlint config already enforces.
-  ...oxlint.buildFromOxlintConfigFile('./.oxlintrc.json')
+  ...oxlint.buildFromOxlintConfigFile('./.oxlintrc.json'),
 ];

@@ -5,19 +5,19 @@ module.exports = {
   entry: './src/index.js',
   output: {
     filename: 'bundle.js',
-    path: __dirname + '/dist'
+    path: __dirname + '/dist',
   },
   module: {
     rules: [
       {
         test: /\.tsx?$/,
         use: 'ts-loader',
-        exclude: /node_modules/
-      }
-    ]
+        exclude: /node_modules/,
+      },
+    ],
   },
   resolve: {
-    extensions: ['.tsx', '.ts', '.js']
+    extensions: ['.tsx', '.ts', '.js'],
   },
   plugins: [
     new FluentUICompatPlugin({
@@ -27,19 +27,19 @@ module.exports = {
           from: '@fluentui/utilities',
           to: '@cascadiacollections/fluentui-compat',
           exports: {
-            'useAsync': 'useAsync'
-          }
+            useAsync: 'useAsync',
+          },
         },
         {
           from: '@fluentui/react-icons',
           to: '@cascadiacollections/fluentui-compat',
           exports: {
-            'bundleIcon': 'bundleIcon'
-          }
-        }
+            bundleIcon: 'bundleIcon',
+          },
+        },
       ],
       // Enable verbose logging in development
-      verbose: process.env.NODE_ENV === 'development'
-    })
-  ]
+      verbose: process.env.NODE_ENV === 'development',
+    }),
+  ],
 };

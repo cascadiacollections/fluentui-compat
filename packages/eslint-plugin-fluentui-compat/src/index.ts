@@ -14,19 +14,27 @@ const configs = {
   recommended: {
     plugins: ['@cascadiacollections/fluentui-compat'],
     rules: {
-      '@cascadiacollections/fluentui-compat/prefer-fluentui-compat-bundle-icon': 'warn',
-      '@cascadiacollections/fluentui-compat/prefer-fluentui-compat-hooks': 'warn',
-      '@cascadiacollections/fluentui-compat/prefer-fluentui-compat-use-async': 'warn',
-      '@cascadiacollections/fluentui-compat/no-direct-fluentui-utilities': 'warn',
+      '@cascadiacollections/fluentui-compat/prefer-fluentui-compat-bundle-icon':
+        'warn',
+      '@cascadiacollections/fluentui-compat/prefer-fluentui-compat-hooks':
+        'warn',
+      '@cascadiacollections/fluentui-compat/prefer-fluentui-compat-use-async':
+        'warn',
+      '@cascadiacollections/fluentui-compat/no-direct-fluentui-utilities':
+        'warn',
     },
   },
   strict: {
     plugins: ['@cascadiacollections/fluentui-compat'],
     rules: {
-      '@cascadiacollections/fluentui-compat/prefer-fluentui-compat-bundle-icon': 'error',
-      '@cascadiacollections/fluentui-compat/prefer-fluentui-compat-hooks': 'error',
-      '@cascadiacollections/fluentui-compat/prefer-fluentui-compat-use-async': 'error',
-      '@cascadiacollections/fluentui-compat/no-direct-fluentui-utilities': 'error',
+      '@cascadiacollections/fluentui-compat/prefer-fluentui-compat-bundle-icon':
+        'error',
+      '@cascadiacollections/fluentui-compat/prefer-fluentui-compat-hooks':
+        'error',
+      '@cascadiacollections/fluentui-compat/prefer-fluentui-compat-use-async':
+        'error',
+      '@cascadiacollections/fluentui-compat/no-direct-fluentui-utilities':
+        'error',
     },
   },
 };

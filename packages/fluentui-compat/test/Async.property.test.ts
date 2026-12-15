@@ -82,69 +82,86 @@ describe('Async (property tests)', () => {
     async.dispose();
   });
 
-  test.each(SEEDS)('random setTimeout/clearTimeout schedule matches a model (seed %i)', (seed) => {
-    const rand = mulberry32(seed);
-    const async = new Async();
-    const fired = new Set<number>();
-    const expected = new Set<number>();
-    const live: Array<{ key: number; id: number }> = [];
-    let key = 0;
+  test.each(SEEDS)(
+    'random setTimeout/clearTimeout schedule matches a model (seed %i)',
+    (seed) => {
+      const rand = mulberry32(seed);
+      const async = new Async();
+      const fired = new Set<number>();
+      const expected = new Set<number>();
+      const live: Array<{ key: number; id: number }> = [];
+      let key = 0;
 
-    for (let step = 0; step < 60; step++) {
-      const op = rand();
-      if (op < 0.5) {
-        const k = key++;
-        const delay = randInt(rand, 0, 50);
-        const id = async.setTimeout(() => fired.add(k), delay);
-        live.push({ key: k, id });
-        expected.add(k);
-      } else if (op < 0.8 && live.length) {
-        const [victim] = live.splice(randInt(rand, 0, live.length - 1), 1);
-        async.clearTimeout(victim.id);
-        if (!fired.has(victim.key)) expected.delete(victim.key);
-      } else {
-        jest.advanceTimersByTime(randInt(rand, 0, 30));
+      for (let step = 0; step < 60; step++) {
+        const op = rand();
+        if (op < 0.5) {
+          const k = key++;
+          const delay = randInt(rand, 0, 50);
+          const id = async.setTimeout(() => fired.add(k), delay);
+          live.push({ key: k, id });
+          expected.add(k);
+        } else if (op < 0.8 && live.length) {
+          const [victim] = live.splice(randInt(rand, 0, live.length - 1), 1);
+          async.clearTimeout(victim.id);
+          if (!fired.has(victim.key)) expected.delete(victim.key);
+        } else {
+          jest.advanceTimersByTime(randInt(rand, 0, 30));
+        }
       }
-    }
-    jest.advanceTimersByTime(1000);
-    expect([...fired].sort((a, b) => a - b)).toEqual([...expected].sort((a, b) => a - b));
-    async.dispose();
-  });
+      jest.advanceTimersByTime(1000);
+      expect([...fired].sort((a, b) => a - b)).toEqual(
+        [...expected].sort((a, b) => a - b),
+      );
+      async.dispose();
+    },
+  );
 
   // performance.now() counts from page load, so a fresh page is inside the
   // first wait window. The first call must still count as long after "the
   // last one": a throttle used to wait out the rest of that window, and a
   // leading-only debounce dropped the call.
-  test.each(SEEDS)('the first throttled call runs at once, whenever the page started (seed %i)', (seed) => {
-    const rand = mulberry32(seed);
-    for (let trial = 0; trial < 20; trial++) {
-      const wait = randInt(rand, 1, 2000);
-      jest.useFakeTimers({ now: 0 });
-      jest.advanceTimersByTime(randInt(rand, 0, 2 * wait));
-      const async = new Async();
-      const fn = jest.fn();
-      async.throttle(fn, wait)('first');
-      expect(fn).toHaveBeenCalledWith('first');
-      async.dispose();
-    }
-  });
+  test.each(SEEDS)(
+    'the first throttled call runs at once, whenever the page started (seed %i)',
+    (seed) => {
+      const rand = mulberry32(seed);
+      for (let trial = 0; trial < 20; trial++) {
+        const wait = randInt(rand, 1, 2000);
+        jest.useFakeTimers({ now: 0 });
+        jest.advanceTimersByTime(randInt(rand, 0, 2 * wait));
+        const async = new Async();
+        const fn = jest.fn();
+        async.throttle(fn, wait)('first');
+        expect(fn).toHaveBeenCalledWith('first');
+        async.dispose();
+      }
+    },
+  );
 
-  test.each(SEEDS)('the first leading debounced call runs at once, whenever the page started (seed %i)', (seed) => {
-    const rand = mulberry32(seed);
-    for (let trial = 0; trial < 20; trial++) {
-      const wait = randInt(rand, 1, 2000);
-      jest.useFakeTimers({ now: 0 });
-      jest.advanceTimersByTime(randInt(rand, 0, 2 * wait));
-      const async = new Async();
-      const fn = jest.fn();
-      async.debounce(fn, wait, { leading: true, trailing: rand() < 0.5 })('first');
-      expect(fn).toHaveBeenCalledWith('first');
-      async.dispose();
-    }
-  });
+  test.each(SEEDS)(
+    'the first leading debounced call runs at once, whenever the page started (seed %i)',
+    (seed) => {
+      const rand = mulberry32(seed);
+      for (let trial = 0; trial < 20; trial++) {
+        const wait = randInt(rand, 1, 2000);
+        jest.useFakeTimers({ now: 0 });
+        jest.advanceTimersByTime(randInt(rand, 0, 2 * wait));
+        const async = new Async();
+        const fn = jest.fn();
+        async.debounce(fn, wait, { leading: true, trailing: rand() < 0.5 })(
+          'first',
+        );
+        expect(fn).toHaveBeenCalledWith('first');
+        async.dispose();
+      }
+    },
+  );
 
   /** Calls `fn` at random gaps; returns the call times and what ran when. */
-  function drive(rand: () => number, wait: number, make: (fn: (arg: number) => void) => (arg: number) => void) {
+  function drive(
+    rand: () => number,
+    wait: number,
+    make: (fn: (arg: number) => void) => (arg: number) => void,
+  ) {
     jest.useFakeTimers({ now: 0 });
     jest.advanceTimersByTime(randInt(rand, 0, 2 * wait));
     const runs: Array<{ at: number; arg: number }> = [];
@@ -160,35 +177,47 @@ describe('Async (property tests)', () => {
     return { runs, calls };
   }
 
-  test.each(SEEDS)('throttle runs at most once per wait, first call at once, last arguments always (seed %i)', (seed) => {
-    const rand = mulberry32(seed);
-    for (let trial = 0; trial < 20; trial++) {
-      const wait = randInt(rand, 1, 200);
-      const async = new Async();
-      const { runs, calls } = drive(rand, wait, (fn) => async.throttle(fn, wait));
-      expect(runs[0]).toEqual({ at: calls[0], arg: 0 });
-      for (let i = 1; i < runs.length; i++) {
-        expect(runs[i].at - runs[i - 1].at).toBeGreaterThanOrEqual(wait);
+  test.each(SEEDS)(
+    'throttle runs at most once per wait, first call at once, last arguments always (seed %i)',
+    (seed) => {
+      const rand = mulberry32(seed);
+      for (let trial = 0; trial < 20; trial++) {
+        const wait = randInt(rand, 1, 200);
+        const async = new Async();
+        const { runs, calls } = drive(rand, wait, (fn) =>
+          async.throttle(fn, wait),
+        );
+        expect(runs[0]).toEqual({ at: calls[0], arg: 0 });
+        for (let i = 1; i < runs.length; i++) {
+          expect(runs[i].at - runs[i - 1].at).toBeGreaterThanOrEqual(wait);
+        }
+        expect(runs[runs.length - 1].arg).toBe(calls.length - 1);
+        async.dispose();
       }
-      expect(runs[runs.length - 1].arg).toBe(calls.length - 1);
-      async.dispose();
-    }
-  });
+    },
+  );
 
-  test.each(SEEDS)('trailing debounce runs once per burst, wait after its last call (seed %i)', (seed) => {
-    const rand = mulberry32(seed);
-    for (let trial = 0; trial < 20; trial++) {
-      const wait = randInt(rand, 1, 200);
-      const async = new Async();
-      const { runs, calls } = drive(rand, wait, (fn) => async.debounce(fn, wait));
-      // A burst ends at a call followed by a quiet gap of at least wait.
-      const expected = calls
-        .map((at, i) => ({ at: at + wait, arg: i }))
-        .filter((_, i) => i === calls.length - 1 || calls[i + 1] - calls[i] >= wait);
-      expect(runs).toEqual(expected);
-      async.dispose();
-    }
-  });
+  test.each(SEEDS)(
+    'trailing debounce runs once per burst, wait after its last call (seed %i)',
+    (seed) => {
+      const rand = mulberry32(seed);
+      for (let trial = 0; trial < 20; trial++) {
+        const wait = randInt(rand, 1, 200);
+        const async = new Async();
+        const { runs, calls } = drive(rand, wait, (fn) =>
+          async.debounce(fn, wait),
+        );
+        // A burst ends at a call followed by a quiet gap of at least wait.
+        const expected = calls
+          .map((at, i) => ({ at: at + wait, arg: i }))
+          .filter(
+            (_, i) => i === calls.length - 1 || calls[i + 1] - calls[i] >= wait,
+          );
+        expect(runs).toEqual(expected);
+        async.dispose();
+      }
+    },
+  );
 
   // The trailing timer clears its own id before it re-checks, so maxWait never
   // counted as expired there: it rescheduled at 0ms until `wait` had passed.
@@ -196,7 +225,11 @@ describe('Async (property tests)', () => {
     jest.useFakeTimers({ now: 0 });
     const async = new Async();
     const runs: Array<{ at: number; arg: number }> = [];
-    const debounced = async.debounce((arg: number) => runs.push({ at: performance.now(), arg }), 50, { maxWait: 100 });
+    const debounced = async.debounce(
+      (arg: number) => runs.push({ at: performance.now(), arg }),
+      50,
+      { maxWait: 100 },
+    );
     for (const at of [0, 30, 60, 90]) {
       jest.advanceTimersByTime(at - performance.now());
       debounced(at);
@@ -224,24 +257,31 @@ describe('Async (property tests)', () => {
     async.dispose();
   });
 
-  test.each(SEEDS)('debounce maxWait runs every call within maxWait, without spinning (seed %i)', (seed) => {
-    const rand = mulberry32(seed);
-    for (let trial = 0; trial < 20; trial++) {
-      const wait = randInt(rand, 1, 200);
-      const maxWait = randInt(rand, 1, 400);
-      const leading = rand() < 0.3;
-      const async = new Async();
-      const setTimeoutSpy = jest.spyOn(async, 'setTimeout');
-      const { runs, calls } = drive(rand, wait, (fn) => async.debounce(fn, wait, { maxWait, leading }));
-      // Each call's arguments, or a later call's, run within maxWait of it.
-      calls.forEach((at, i) => {
-        const next = runs.find((run) => run.arg >= i);
-        expect(next).toBeDefined();
-        expect(next!.at - at).toBeLessThanOrEqual(maxWait);
-      });
-      expect(runs[runs.length - 1].arg).toBe(calls.length - 1);
-      expect(setTimeoutSpy.mock.calls.length).toBeLessThanOrEqual(2 * calls.length);
-      async.dispose();
-    }
-  });
+  test.each(SEEDS)(
+    'debounce maxWait runs every call within maxWait, without spinning (seed %i)',
+    (seed) => {
+      const rand = mulberry32(seed);
+      for (let trial = 0; trial < 20; trial++) {
+        const wait = randInt(rand, 1, 200);
+        const maxWait = randInt(rand, 1, 400);
+        const leading = rand() < 0.3;
+        const async = new Async();
+        const setTimeoutSpy = jest.spyOn(async, 'setTimeout');
+        const { runs, calls } = drive(rand, wait, (fn) =>
+          async.debounce(fn, wait, { maxWait, leading }),
+        );
+        // Each call's arguments, or a later call's, run within maxWait of it.
+        calls.forEach((at, i) => {
+          const next = runs.find((run) => run.arg >= i);
+          expect(next).toBeDefined();
+          expect(next!.at - at).toBeLessThanOrEqual(maxWait);
+        });
+        expect(runs[runs.length - 1].arg).toBe(calls.length - 1);
+        expect(setTimeoutSpy.mock.calls.length).toBeLessThanOrEqual(
+          2 * calls.length,
+        );
+        async.dispose();
+      }
+    },
+  );
 });

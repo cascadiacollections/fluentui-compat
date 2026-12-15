@@ -16,17 +16,17 @@ describe('Plugin Integration Tests', () => {
             tap: jest.fn((name, callback) => {
               callback({
                 hooks: {
-                  beforeResolve: { tap: jest.fn() }
-                }
+                  beforeResolve: { tap: jest.fn() },
+                },
               });
             }),
           },
         },
         options: {
           module: {
-            rules: []
-          }
-        }
+            rules: [],
+          },
+        },
       };
 
       const plugin = new FluentUICompatPlugin();
@@ -34,14 +34,16 @@ describe('Plugin Integration Tests', () => {
 
       // Check that loader rule was added
       expect(mockCompiler.options.module.rules.length).toBeGreaterThan(0);
-      
+
       const loaderRule = mockCompiler.options.module.rules[0] as any;
       expect(loaderRule.use.loader).toContain('importRewriteLoader');
-      
+
       // Verify the loader path can be resolved
       const loaderPath = loaderRule.use.loader;
-      const resolvedPath = path.isAbsolute(loaderPath) ? loaderPath : path.resolve(__dirname, '..', loaderPath);
-      
+      const resolvedPath = path.isAbsolute(loaderPath)
+        ? loaderPath
+        : path.resolve(__dirname, '..', loaderPath);
+
       // The loader should be in dist/ after build
       expect(loaderPath).toContain('importRewriteLoader');
       // Verify path resolution works correctly
@@ -54,8 +56,8 @@ describe('Plugin Integration Tests', () => {
         {
           from: '@test/lib',
           to: '@test/compat',
-          exports: { foo: 'bar' }
-        }
+          exports: { foo: 'bar' },
+        },
       ];
 
       const mockCompiler = {
@@ -64,24 +66,24 @@ describe('Plugin Integration Tests', () => {
             tap: jest.fn((name, callback) => {
               callback({
                 hooks: {
-                  beforeResolve: { tap: jest.fn() }
-                }
+                  beforeResolve: { tap: jest.fn() },
+                },
               });
             }),
           },
         },
         options: {
           module: {
-            rules: []
-          }
-        }
+            rules: [],
+          },
+        },
       };
 
       const plugin = new FluentUICompatPlugin({
         mappings: customMappings,
-        verbose: true
+        verbose: true,
       });
-      
+
       plugin.apply(mockCompiler as any);
 
       const loaderRule = mockCompiler.options.module.rules[0] as any;
@@ -93,11 +95,11 @@ describe('Plugin Integration Tests', () => {
   describe('Multiple plugin instances', () => {
     test('should allow multiple plugin instances with different configs', () => {
       const plugin1 = new FluentUICompatPlugin({
-        mappings: [{ from: '@lib1', to: '@compat1' }]
+        mappings: [{ from: '@lib1', to: '@compat1' }],
       });
 
       const plugin2 = new FluentUICompatPlugin({
-        mappings: [{ from: '@lib2', to: '@compat2' }]
+        mappings: [{ from: '@lib2', to: '@compat2' }],
       });
 
       const mockCompiler1 = createMockCompiler();
@@ -120,7 +122,9 @@ describe('Plugin Integration Tests', () => {
       const deepPath = '@fluentui/utilities/lib/foo/bar/baz/qux';
       const result = rewriteRequest(deepPath);
 
-      expect(result).toBe('@cascadiacollections/fluentui-compat/lib/foo/bar/baz/qux');
+      expect(result).toBe(
+        '@cascadiacollections/fluentui-compat/lib/foo/bar/baz/qux',
+      );
     });
 
     test('should handle query parameters in module requests', () => {
@@ -205,19 +209,19 @@ describe('Plugin Integration Tests', () => {
             tap: jest.fn((name, callback) => {
               callback({
                 hooks: {
-                  beforeResolve: { tap: jest.fn() }
-                }
+                  beforeResolve: { tap: jest.fn() },
+                },
               });
             }),
           },
         },
         options: {
-          module: undefined as any
-        }
+          module: undefined as any,
+        },
       };
 
       const plugin = new FluentUICompatPlugin();
-      
+
       expect(() => {
         plugin.apply(mockCompiler as any);
       }).not.toThrow();
@@ -231,7 +235,7 @@ describe('Plugin Integration Tests', () => {
     test('should prepend loader rule to existing rules', () => {
       const existingRule = {
         test: /\.css$/,
-        use: 'css-loader'
+        use: 'css-loader',
       };
 
       const mockCompiler = {
@@ -240,17 +244,17 @@ describe('Plugin Integration Tests', () => {
             tap: jest.fn((name, callback) => {
               callback({
                 hooks: {
-                  beforeResolve: { tap: jest.fn() }
-                }
+                  beforeResolve: { tap: jest.fn() },
+                },
               });
             }),
           },
         },
         options: {
           module: {
-            rules: [existingRule]
-          }
-        }
+            rules: [existingRule],
+          },
+        },
       };
 
       const plugin = new FluentUICompatPlugin();
@@ -258,11 +262,11 @@ describe('Plugin Integration Tests', () => {
 
       // Should have 2 rules now
       expect(mockCompiler.options.module.rules.length).toBe(2);
-      
+
       // Our loader should be first
       const firstRule = mockCompiler.options.module.rules[0] as any;
       expect(firstRule.use.loader).toContain('importRewriteLoader');
-      
+
       // Existing rule should still be there
       expect(mockCompiler.options.module.rules[1]).toBe(existingRule);
     });
@@ -274,8 +278,8 @@ describe('Plugin Integration Tests', () => {
 
       const mockFactory = {
         hooks: {
-          beforeResolve: { tap: jest.fn() }
-        }
+          beforeResolve: { tap: jest.fn() },
+        },
       };
 
       const mockCompiler = {
@@ -295,7 +299,7 @@ describe('Plugin Integration Tests', () => {
       callback(resolveData);
 
       expect(consoleSpy).toHaveBeenCalledWith(
-        expect.stringContaining('[FluentUICompatPlugin] Rewriting:')
+        expect.stringContaining('[FluentUICompatPlugin] Rewriting:'),
       );
 
       consoleSpy.mockRestore();
@@ -306,8 +310,8 @@ describe('Plugin Integration Tests', () => {
 
       const mockFactory = {
         hooks: {
-          beforeResolve: { tap: jest.fn() }
-        }
+          beforeResolve: { tap: jest.fn() },
+        },
       };
 
       const mockCompiler = {
@@ -364,8 +368,8 @@ function createMockCompilerWithOptions() {
     },
     options: {
       module: {
-        rules: []
-      }
+        rules: [],
+      },
     },
     mockFactory,
   };

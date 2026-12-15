@@ -15,7 +15,7 @@ interface ImportRewriteSnapshot {
 
 export function createImportRewriteSnapshot(
   input: string,
-  output: string
+  output: string,
 ): ImportRewriteSnapshot {
   const rewrites: Array<{ from: string; to: string; exports: string[] }> = [];
 
@@ -28,12 +28,12 @@ export function createImportRewriteSnapshot(
     const matchingOutput = outputImports.find(
       (out) =>
         out.source === '@cascadiacollections/fluentui-compat' ||
-        out.source === '@custom/compat'
+        out.source === '@custom/compat',
     );
 
     if (matchingOutput && inputImport.source !== matchingOutput.source) {
       const rewrittenExports = inputImport.specifiers.filter((spec) =>
-        matchingOutput.specifiers.some((outSpec) => outSpec === spec)
+        matchingOutput.specifiers.some((outSpec) => outSpec === spec),
       );
 
       if (rewrittenExports.length > 0) {
@@ -53,9 +53,12 @@ export function createImportRewriteSnapshot(
   };
 }
 
-function extractImports(code: string): Array<{ source: string; specifiers: string[] }> {
+function extractImports(
+  code: string,
+): Array<{ source: string; specifiers: string[] }> {
   const imports: Array<{ source: string; specifiers: string[] }> = [];
-  const importRegex = /import\s+(?:{([^}]+)}|([^'"]+))\s+from\s+['"]([^'"]+)['"]/g;
+  const importRegex =
+    /import\s+(?:{([^}]+)}|([^'"]+))\s+from\s+['"]([^'"]+)['"]/g;
 
   let match;
   while ((match = importRegex.exec(code)) !== null) {
@@ -97,7 +100,7 @@ export const importRewriteSnapshotSerializer = {
     indentation: string,
     depth: number,
     refs: any[],
-    printer: any
+    printer: any,
   ): string {
     let result = '\n';
 

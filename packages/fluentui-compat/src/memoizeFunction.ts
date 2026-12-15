@@ -31,7 +31,7 @@ interface IMemoizeNode {
 /**
  * Reset all memoizations by incrementing the global reset counter.
  * This is more efficient than clearing individual caches.
- * 
+ *
  * @public
  */
 export function resetMemoizations(): void {
@@ -44,7 +44,7 @@ export function resetMemoizations(): void {
 
 /**
  * Utility for providing a custom WeakMap implementation for testing.
- * 
+ *
  * @internal
  */
 export function setMemoizeWeakMap(/* _weakMapImpl: any */): void {
@@ -55,25 +55,25 @@ export function setMemoizeWeakMap(/* _weakMapImpl: any */): void {
 /**
  * Creates a highly optimized memoizer for single-argument functions where the argument
  * is an object or function. Uses WeakMap for automatic memory management.
- * 
+ *
  * This is ideal for functions that transform objects/functions and need automatic cleanup
  * when the source objects are garbage collected.
- * 
+ *
  * @param getValue - Function to memoize (must accept single object/function argument)
  * @returns Memoized version of the function with WeakMap-based caching
- * 
+ *
  * @example
  * ```typescript
  * const expensiveTransform = createMemoizer((obj: SomeObject) => ({
  *   ...obj,
  *   computed: performExpensiveComputation(obj)
  * }));
- * 
+ *
  * // Subsequent calls with same object reference return cached result
  * const result1 = expensiveTransform(myObj);
  * const result2 = expensiveTransform(myObj); // Returns cached result
  * ```
- * 
+ *
  * @public
  */
 export function createMemoizer<F extends (input: any) => any>(getValue: F): F {
@@ -108,32 +108,32 @@ export function createMemoizer<F extends (input: any) => any>(getValue: F): F {
 /**
  * Highly optimized memoization function that caches results based on argument identity.
  * Provides configurable cache size limits and automatic memory management.
- * 
+ *
  * Key performance optimizations:
  * - Uses WeakMap for automatic garbage collection of object arguments
  * - Efficient primitive value caching with shared dictionary
  * - Configurable cache size limits to prevent memory leaks  
  * - Global reset counter for bulk cache invalidation
  * - Fast argument normalization
- * 
+ *
  * @param fn - Function to memoize
  * @param maxCacheSize - Maximum cache entries before reset (0 = unlimited, default 100)
  * @param ignoreNullOrUndefinedResult - When true, a later call recomputes while the cached
  * result is null or undefined. The call that produced that result runs the function once.
  * @returns Memoized version of the function
- * 
+ *
  * @example
  * ```typescript
  * const expensiveFunction = memoizeFunction((a: number, b: string) => {
  *   // Expensive computation
  *   return a * b.length + Math.random();
  * });
- * 
+ *
  * // Subsequent calls with same arguments return cached result
  * const result1 = expensiveFunction(5, "hello");
  * const result2 = expensiveFunction(5, "hello"); // Cached
  * ```
- * 
+ *
  * @public
  */
 export function memoizeFunction<T extends (...args: any[]) => RetType, RetType>(

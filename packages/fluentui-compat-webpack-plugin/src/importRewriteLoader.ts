@@ -1,18 +1,18 @@
-import { parse } from "@babel/parser";
-import traverse from "@babel/traverse";
-import generate from "@babel/generator";
-import * as t from "@babel/types";
-import type { ImportMapping } from "./index";
+import { parse } from '@babel/parser';
+import traverse from '@babel/traverse';
+import generate from '@babel/generator';
+import * as t from '@babel/types';
+import type { ImportMapping } from './index';
 
 // You may want to move this to a shared config file
 const DEFAULT_MAPPINGS: ImportMapping[] = [
   {
-    from: "@fluentui/utilities",
-    to: "@cascadiacollections/fluentui-compat",
+    from: '@fluentui/utilities',
+    to: '@cascadiacollections/fluentui-compat',
     exports: {
-      Async: "Async",
-      useAsync: "useAsync",
-      useConst: "useConst",
+      Async: 'Async',
+      useAsync: 'useAsync',
+      useConst: 'useConst',
       // Add more symbol mappings here
     },
   },
@@ -33,8 +33,8 @@ export default function importRewriteLoader(this: any, source: string) {
   const verbose = options.verbose || false;
 
   const ast = parse(source, {
-    sourceType: "module",
-    plugins: ["jsx", "typescript"],
+    sourceType: 'module',
+    plugins: ['jsx', 'typescript'],
   });
   let changed = false;
 
@@ -49,7 +49,7 @@ export default function importRewriteLoader(this: any, source: string) {
         changed = true;
         if (verbose)
           console.log(
-            `[import-rewrite-loader] Rewrote import: ${path.node.source.value} -> ${to}`
+            `[import-rewrite-loader] Rewrote import: ${path.node.source.value} -> ${to}`,
           );
         return;
       }
@@ -85,10 +85,10 @@ export default function importRewriteLoader(this: any, source: string) {
               : spec.imported.value;
             return t.importSpecifier(
               spec.local,
-              t.identifier(exportMap![importedName])
+              t.identifier(exportMap![importedName]),
             );
           }),
-          t.stringLiteral(to)
+          t.stringLiteral(to),
         );
         path.insertBefore(compatImport);
         changed = true;

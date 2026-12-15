@@ -18,7 +18,7 @@ describe('hook lifecycle', () => {
     render(
       <React.StrictMode>
         <Comp />
-      </React.StrictMode>
+      </React.StrictMode>,
     );
     const cb = jest.fn();
     instance!.setTimeout(cb, 10);

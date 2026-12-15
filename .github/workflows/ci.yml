@@ -56,6 +56,9 @@ jobs:
       - name: Rush Install
         run: node common/scripts/install-run-rush.js install
 
+      - name: Check formatting
+        run: node common/scripts/install-run-rush.js format:check
+
       - name: Rush rebuild
         run: node common/scripts/install-run-rush.js rebuild --verbose
 

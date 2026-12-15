@@ -25,7 +25,7 @@ This DevContainer provides a modern, AI-enhanced development environment for the
 
 ### Code Quality & Testing
 - **ESLint** - Real-time linting with ESLint 9
-- **Prettier** - Automatic code formatting
+- **Oxfmt** - Automatic code formatting via the Oxc extension
 - **Jest Runner** - Interactive test running and debugging
 - **Jest Extension** - Enhanced Jest testing experience
 
@@ -116,7 +116,8 @@ npm run lint
 # Lint with auto-fix
 npm run lint -- --fix
 
-# Format is automatic on save (via Prettier)
+# Format is automatic on save (via Oxfmt). Check the repo with:
+rush format:check
 ```
 
 ### Documentation

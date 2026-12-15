@@ -23,7 +23,7 @@
         "ms-vscode.vscode-typescript-next",
         
         // Code Quality & Formatting
-        "esbenp.prettier-vscode",
+        "oxc.oxc-vscode",
         "dbaeumer.vscode-eslint",
         
         // Testing
@@ -53,7 +53,20 @@
       "settings": {
         // Editor
         "editor.formatOnSave": true,
-        "editor.defaultFormatter": "esbenp.prettier-vscode",
+        "editor.formatOnSaveMode": "file",
+        "editor.defaultFormatter": "oxc.oxc-vscode",
+        "[javascript]": {
+          "editor.defaultFormatter": "oxc.oxc-vscode"
+        },
+        "[javascriptreact]": {
+          "editor.defaultFormatter": "oxc.oxc-vscode"
+        },
+        "[typescript]": {
+          "editor.defaultFormatter": "oxc.oxc-vscode"
+        },
+        "[typescriptreact]": {
+          "editor.defaultFormatter": "oxc.oxc-vscode"
+        },
         "editor.codeActionsOnSave": {
           "source.fixAll.eslint": "explicit",
           "source.organizeImports": "explicit"

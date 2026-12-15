@@ -1,6 +1,9 @@
 /// <reference types="jest" />
-import importRewriteLoader from "../src/importRewriteLoader";
-import { createImportRewriteSnapshot, importRewriteSnapshotSerializer } from "./snapshot-serializer";
+import importRewriteLoader from '../src/importRewriteLoader';
+import {
+  createImportRewriteSnapshot,
+  importRewriteSnapshotSerializer,
+} from './snapshot-serializer';
 
 // Register custom snapshot serializer for better readability
 expect.addSnapshotSerializer(importRewriteSnapshotSerializer);
@@ -10,42 +13,42 @@ expect.addSnapshotSerializer(importRewriteSnapshotSerializer);
  * These tests capture the exact output of the loader for regression testing
  * with clear before/after comparison showing which imports were rewritten
  */
-describe("importRewriteLoader snapshots", () => {
+describe('importRewriteLoader snapshots', () => {
   const loaderContext = {
-    getOptions: () => ({ verbose: false })
+    getOptions: () => ({ verbose: false }),
   };
 
-  test("should match snapshot for simple mapped import", () => {
+  test('should match snapshot for simple mapped import', () => {
     const input = `import { useAsync } from '@fluentui/utilities';`;
     const output = importRewriteLoader.call(loaderContext, input);
     expect(createImportRewriteSnapshot(input, output)).toMatchSnapshot();
   });
 
-  test("should match snapshot for multiple mapped imports", () => {
+  test('should match snapshot for multiple mapped imports', () => {
     const input = `import { useAsync, useConst } from '@fluentui/utilities';`;
     const output = importRewriteLoader.call(loaderContext, input);
     expect(createImportRewriteSnapshot(input, output)).toMatchSnapshot();
   });
 
-  test("should match snapshot for mixed mapped and unmapped imports", () => {
+  test('should match snapshot for mixed mapped and unmapped imports', () => {
     const input = `import { useAsync, UnmappedExport } from '@fluentui/utilities';`;
     const output = importRewriteLoader.call(loaderContext, input);
     expect(createImportRewriteSnapshot(input, output)).toMatchSnapshot();
   });
 
-  test("should match snapshot for unmapped import only", () => {
+  test('should match snapshot for unmapped import only', () => {
     const input = `import { UnmappedExport } from '@fluentui/utilities';`;
     const output = importRewriteLoader.call(loaderContext, input);
     expect(createImportRewriteSnapshot(input, output)).toMatchSnapshot();
   });
 
-  test("should match snapshot for aliased import", () => {
+  test('should match snapshot for aliased import', () => {
     const input = `import { useAsync as myAsync } from '@fluentui/utilities';`;
     const output = importRewriteLoader.call(loaderContext, input);
     expect(createImportRewriteSnapshot(input, output)).toMatchSnapshot();
   });
 
-  test("should match snapshot for complex code with multiple imports", () => {
+  test('should match snapshot for complex code with multiple imports', () => {
     const input = `
 import React from 'react';
 import { useAsync, useConst, OtherThing } from '@fluentui/utilities';
@@ -64,7 +67,7 @@ export default MyComponent;
     expect(createImportRewriteSnapshot(input, output)).toMatchSnapshot();
   });
 
-  test("should match snapshot for TypeScript with type annotations", () => {
+  test('should match snapshot for TypeScript with type annotations', () => {
     const input = `
 import { useAsync, useConst } from '@fluentui/utilities';
 
@@ -79,19 +82,19 @@ const MyComponent: React.FC = () => {
     expect(createImportRewriteSnapshot(input, output)).toMatchSnapshot();
   });
 
-  test("should match snapshot for default import (no rewrite)", () => {
+  test('should match snapshot for default import (no rewrite)', () => {
     const input = `import FluentUI from '@fluentui/utilities';`;
     const output = importRewriteLoader.call(loaderContext, input);
     expect(createImportRewriteSnapshot(input, output)).toMatchSnapshot();
   });
 
-  test("should match snapshot for namespace import (no rewrite)", () => {
+  test('should match snapshot for namespace import (no rewrite)', () => {
     const input = `import * as FluentUI from '@fluentui/utilities';`;
     const output = importRewriteLoader.call(loaderContext, input);
     expect(createImportRewriteSnapshot(input, output)).toMatchSnapshot();
   });
 
-  test("should match snapshot for JSX transformation", () => {
+  test('should match snapshot for JSX transformation', () => {
     const input = `
 import React from 'react';
 import { useAsync } from '@fluentui/utilities';
@@ -111,7 +114,7 @@ export const MyComponent = () => {
     expect(createImportRewriteSnapshot(input, output)).toMatchSnapshot();
   });
 
-  test("should match snapshot for custom mapping configuration", () => {
+  test('should match snapshot for custom mapping configuration', () => {
     const customContext = {
       getOptions: () => ({
         mappings: [
@@ -132,7 +135,7 @@ export const MyComponent = () => {
     expect(createImportRewriteSnapshot(input, output)).toMatchSnapshot();
   });
 
-  test("should match snapshot for multiple separate imports from same package", () => {
+  test('should match snapshot for multiple separate imports from same package', () => {
     const input = `
 import { useAsync } from '@fluentui/utilities';
 import { useConst } from '@fluentui/utilities';
@@ -142,7 +145,7 @@ import { OtherThing } from '@fluentui/utilities';
     expect(createImportRewriteSnapshot(input, output)).toMatchSnapshot();
   });
 
-  test("should match snapshot for complex real-world component", () => {
+  test('should match snapshot for complex real-world component', () => {
     const input = `
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAsync, useConst, useBoolean } from '@fluentui/utilities';
@@ -191,7 +194,7 @@ export const ComplexComponent: React.FC<Props> = ({ onSubmit }) => {
     expect(createImportRewriteSnapshot(input, output)).toMatchSnapshot();
   });
 
-  test("should match snapshot when no imports need rewriting", () => {
+  test('should match snapshot when no imports need rewriting', () => {
     const input = `
 import React from 'react';
 import { Button } from '@material-ui/core';
@@ -204,13 +207,13 @@ export default MyButton;
     expect(createImportRewriteSnapshot(input, output)).toMatchSnapshot();
   });
 
-  test("should match snapshot for side-effect only import", () => {
+  test('should match snapshot for side-effect only import', () => {
     const input = `import '@fluentui/utilities';`;
     const output = importRewriteLoader.call(loaderContext, input);
     expect(createImportRewriteSnapshot(input, output)).toMatchSnapshot();
   });
 
-  test("should match snapshot for mixed default and named imports", () => {
+  test('should match snapshot for mixed default and named imports', () => {
     const input = `import Utilities, { useAsync, OtherThing } from '@fluentui/utilities';`;
     const output = importRewriteLoader.call(loaderContext, input);
     expect(createImportRewriteSnapshot(input, output)).toMatchSnapshot();

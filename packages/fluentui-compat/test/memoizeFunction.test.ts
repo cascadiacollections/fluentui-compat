@@ -1,4 +1,8 @@
-import { memoizeFunction, createMemoizer, resetMemoizations } from '../src/memoizeFunction';
+import {
+  memoizeFunction,
+  createMemoizer,
+  resetMemoizations,
+} from '../src/memoizeFunction';
 
 describe('memoizeFunction', () => {
   beforeEach(() => {
@@ -56,7 +60,7 @@ describe('memoizeFunction', () => {
       expect(memoized(5)).toBe(10);
       expect(memoized(5)).toBe(10);
       expect(memoized(3)).toBe(6);
-      
+
       expect(mockFn).toHaveBeenCalledTimes(2);
     });
   });
@@ -96,12 +100,14 @@ describe('memoizeFunction', () => {
       const memoized = memoizeFunction(mockFn);
 
       const fn1 = function testFn() {};
-      const fn2 = (function() { return function() {}; })(); // Truly anonymous
+      const fn2 = (function () {
+        return function () {};
+      })(); // Truly anonymous
 
       expect(memoized(fn1)).toBe('testFn');
       expect(memoized(fn1)).toBe('testFn'); // Cached
       expect(memoized(fn2)).toBe('anonymous'); // Falls back to 'anonymous'
-      
+
       expect(mockFn).toHaveBeenCalledTimes(2);
     });
 
@@ -251,7 +257,9 @@ describe('memoizeFunction', () => {
     });
 
     test('recomputes only the argument whose cached result is null', () => {
-      const mockFn = jest.fn((value: string) => (value === 'x' ? null : 'kept'));
+      const mockFn = jest.fn((value: string) =>
+        value === 'x' ? null : 'kept',
+      );
       const memoized = memoizeFunction(mockFn, 100, true);
 
       expect(memoized('x')).toBeNull();
@@ -316,7 +324,7 @@ describe('memoizeFunction', () => {
     test('should reset all memoized functions when resetMemoizations is called', () => {
       const mockFn1 = jest.fn((x: number) => x * 2);
       const mockFn2 = jest.fn((x: number) => x * 3);
-      
+
       const memoized1 = memoizeFunction(mockFn1);
       const memoized2 = memoizeFunction(mockFn2);
 
@@ -351,7 +359,7 @@ describe('memoizeFunction', () => {
       const complexObj = {
         data: { value: 'test' },
         nested: { deeply: { nested: { value: 123 } } },
-        array: [1, 2, 3, { complex: true }]
+        array: [1, 2, 3, { complex: true }],
       };
 
       const result1 = memoized(complexObj);
@@ -366,8 +374,17 @@ describe('memoizeFunction', () => {
       const mockFn = jest.fn((...args: any[]) => args.join('-'));
       const memoized = memoizeFunction(mockFn);
 
-      const manyArgs = [1, 'two', { three: 3 }, [4], null, undefined, true, false];
-      
+      const manyArgs = [
+        1,
+        'two',
+        { three: 3 },
+        [4],
+        null,
+        undefined,
+        true,
+        false,
+      ];
+
       const result1 = memoized(...manyArgs);
       const result2 = memoized(...manyArgs);
 
@@ -386,7 +403,7 @@ describe('memoizeFunction', () => {
 
       expect(() => memoized()).toThrow('Test error');
       expect(() => memoized()).toThrow('Test error');
-      
+
       // Should only call once due to caching (error is cached too)
       expect(mockFn).toHaveBeenCalledTimes(1);
     });
@@ -498,7 +515,7 @@ describe('createMemoizer', () => {
 
     expect(memoized(5)).toBe(10);
     expect(memoized(5)).toBe(10); // Not cached for primitives
-    
+
     expect(mockFn).toHaveBeenCalledTimes(2);
   });
 
@@ -507,7 +524,7 @@ describe('createMemoizer', () => {
     const memoized = createMemoizer(mockFn);
 
     const testFn = () => 'test';
-    
+
     const result1 = memoized(testFn);
     const result2 = memoized(testFn);
 
@@ -516,13 +533,13 @@ describe('createMemoizer', () => {
   });
 
   test('should handle null and undefined inputs gracefully', () => {
-    const mockFn = jest.fn((x: any) => x == null ? 'null-ish' : 'value');
+    const mockFn = jest.fn((x: any) => (x == null ? 'null-ish' : 'value'));
     const memoized = createMemoizer(mockFn);
 
     expect(memoized(null)).toBe('null-ish');
     expect(memoized(undefined)).toBe('null-ish');
     expect(memoized(null)).toBe('null-ish'); // Not cached
-    
+
     expect(mockFn).toHaveBeenCalledTimes(3);
   });
 
@@ -536,7 +553,7 @@ describe('createMemoizer', () => {
     expect(memoized(arr1)).toBe(3);
     expect(memoized(arr1)).toBe(3); // Cached
     expect(memoized(arr2)).toBe(3); // Not cached, different array
-    
+
     expect(mockFn).toHaveBeenCalledTimes(2);
   });
 
@@ -546,7 +563,7 @@ describe('createMemoizer', () => {
       const memoized = createMemoizer(mockFn);
 
       let obj: any = { value: 'test' };
-      
+
       // Use the object
       expect(memoized(obj)).toBe('test');
       expect(memoized(obj)).toBe('test'); // Cached
@@ -565,13 +582,13 @@ describe('createMemoizer', () => {
 describe('WeakMap fallback behavior', () => {
   // Note: These tests would require mocking the WeakMap availability
   // For now, we assume WeakMap is available in the test environment
-  
+
   test('should handle environments with WeakMap support', () => {
     expect(typeof WeakMap).toBe('function');
-    
+
     const mockFn = jest.fn((x: number) => x * 2);
     const memoized = memoizeFunction(mockFn);
-    
+
     expect(memoized(5)).toBe(10);
     expect(typeof memoized).toBe('function');
   });

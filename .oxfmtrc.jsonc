@@ -1,0 +1,45 @@
+// Shared Oxfmt config for this Rush monorepo.
+// Oxfmt walks up from each file, so package scripts can run in a project folder
+// and still use this file. `rush format` and `rush format:check` pass
+// `--disable-nested-config` so a package cannot override it.
+//
+// singleQuote and printWidth match the source as it was written (single quotes,
+// wrapping near the editor's 80 column). JSX attributes stay double-quoted.
+// sortPackageJson is off so package.json key order is left to authors.
+//
+// Generated API Extractor output (temp/, dist/, *.api.md, *.api.json) and Jest
+// snapshots are excluded. dist/ and temp/ are also gitignored, which Oxfmt
+// honors, but the patterns stay here so a future committed report is not rewritten.
+{
+  "$schema": "./packages/fluentui-compat/node_modules/oxfmt/configuration_schema.json",
+  "singleQuote": true,
+  "jsxSingleQuote": false,
+  "semi": true,
+  "trailingComma": "all",
+  "printWidth": 80,
+  "tabWidth": 2,
+  "useTabs": false,
+  "sortPackageJson": false,
+  "ignorePatterns": [
+    "common/**",
+    "blog/**",
+    "blog-posts/**",
+    ".github/**",
+    ".devcontainer/**",
+    ".vscode/**",
+    "**/*.md",
+    "**/*.yml",
+    "**/*.yaml",
+    "**/*.json",
+    "**/*.snap",
+    "**/__snapshots__/**",
+    "**/*.api.md",
+    "**/*.api.json",
+    "**/templates/**",
+    "**/dist/**",
+    "**/temp/**",
+    "**/coverage/**",
+    "**/docs/**",
+    "**/_site/**"
+  ]
+}

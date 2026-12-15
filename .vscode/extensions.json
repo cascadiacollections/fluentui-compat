@@ -8,7 +8,7 @@
     "ms-vscode.vscode-typescript-next",
     
     // Code formatting and quality
-    "esbenp.prettier-vscode",
+    "oxc.oxc-vscode",
     "dbaeumer.vscode-eslint",
     
     // Testing
@@ -46,6 +46,7 @@
   ],
   
   "unwantedRecommendations": [
+    "esbenp.prettier-vscode",
     "ms-vscode.vscode-typescript",
     "hookyqr.beautify",
     "ms-vscode.node-debug2",

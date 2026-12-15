@@ -61,6 +61,26 @@
       "ignoreMissingScript": false,
       "ignoreDependencyOrder": true,
       "safeForSimultaneousRushProcesses": true
+    },
+    {
+      "commandKind": "bulk",
+      "name": "format",
+      "summary": "Format each project with Oxfmt",
+      "description": "Runs the format script in every project. Oxfmt writes changes in place using the repo-root .oxfmtrc.jsonc. Generated API Extractor reports, snapshots, and non-source files are ignored.",
+      "enableParallelism": true,
+      "ignoreMissingScript": false,
+      "ignoreDependencyOrder": true,
+      "safeForSimultaneousRushProcesses": true
+    },
+    {
+      "commandKind": "bulk",
+      "name": "format:check",
+      "summary": "Check that each project is formatted with Oxfmt",
+      "description": "Runs the format:check script in every project. Exits non-zero when Oxfmt would change a file. CI runs this on the Linux build job.",
+      "enableParallelism": true,
+      "ignoreMissingScript": false,
+      "ignoreDependencyOrder": true,
+      "safeForSimultaneousRushProcesses": true
     }
   ],
 

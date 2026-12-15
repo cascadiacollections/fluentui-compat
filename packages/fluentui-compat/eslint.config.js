@@ -14,18 +14,26 @@ module.exports = [
       sourceType: 'module',
       parserOptions: {
         ecmaFeatures: {
-          jsx: true
-        }
+          jsx: true,
+        },
       },
       globals: {
         ...globals.browser,
         ...globals.node,
-        ...globals.jest
-      }
+        ...globals.jest,
+        // TypeScript DOM lib interfaces. `globals.browser` only lists runtime
+        // values, so ESLint's no-undef treats these type names as undefined.
+        // TypeScript already checks them via `lib: ["dom"]`.
+        AddEventListenerOptions: 'readonly',
+        DocumentEventMap: 'readonly',
+        EventListener: 'readonly',
+        HTMLElementEventMap: 'readonly',
+        WindowEventMap: 'readonly',
+      },
     },
     plugins: {
       '@typescript-eslint': tsPlugin,
-      'react-hooks': reactHooks
+      'react-hooks': reactHooks,
     },
     rules: {
       ...js.configs.recommended.rules,
@@ -36,9 +44,9 @@ module.exports = [
 
       // TypeScript specific
       '@typescript-eslint/no-unused-vars': 'error',
-      'no-unused-vars': 'off'
-    }
+      'no-unused-vars': 'off',
+    },
   },
   // Last, so ESLint skips every rule the Oxlint config already enforces.
-  ...oxlint.buildFromOxlintConfigFile('./.oxlintrc.json')
+  ...oxlint.buildFromOxlintConfigFile('./.oxlintrc.json'),
 ];

@@ -167,21 +167,21 @@ describe('useBoolean', () => {
   test('should work with different initial values', () => {
     const testCases = [true, false];
 
-    testCases.forEach(initialValue => {
+    testCases.forEach((initialValue) => {
       const { result } = renderHook(() => useBoolean(initialValue));
-      
+
       expect(result.current[0]).toBe(initialValue);
-      
+
       act(() => {
         result.current[1].setTrue();
       });
       expect(result.current[0]).toBe(true);
-      
+
       act(() => {
         result.current[1].setFalse();
       });
       expect(result.current[0]).toBe(false);
-      
+
       act(() => {
         result.current[1].toggle();
       });
@@ -191,36 +191,36 @@ describe('useBoolean', () => {
 
   test('callbacks should be safe to use in dependency arrays', () => {
     const { result, rerender } = renderHook(() => useBoolean(false));
-    
+
     const callbacks = result.current[1];
-    
+
     // Create mock functions that depend on the callbacks
     const mockEffectWithSetTrue = jest.fn();
     const mockEffectWithSetFalse = jest.fn();
     const mockEffectWithToggle = jest.fn();
-    
+
     // Simulate useEffect dependencies
     renderHook(() => {
       React.useEffect(() => {
         mockEffectWithSetTrue();
       }, [callbacks.setTrue]);
-      
+
       React.useEffect(() => {
         mockEffectWithSetFalse();
       }, [callbacks.setFalse]);
-      
+
       React.useEffect(() => {
         mockEffectWithToggle();
       }, [callbacks.toggle]);
     });
-    
+
     expect(mockEffectWithSetTrue).toHaveBeenCalledTimes(1);
     expect(mockEffectWithSetFalse).toHaveBeenCalledTimes(1);
     expect(mockEffectWithToggle).toHaveBeenCalledTimes(1);
-    
+
     // Re-render the original hook - callbacks should remain stable
     rerender();
-    
+
     // Effects should not run again since dependencies are stable
     expect(mockEffectWithSetTrue).toHaveBeenCalledTimes(1);
     expect(mockEffectWithSetFalse).toHaveBeenCalledTimes(1);
@@ -229,22 +229,22 @@ describe('useBoolean', () => {
 
   test('should maintain performance by avoiding unnecessary object creation', () => {
     const { result, rerender } = renderHook(() => useBoolean(false));
-    
+
     const firstRenderCallbacks = result.current[1];
-    
+
     // Force multiple re-renders
     for (let i = 0; i < 10; i++) {
       rerender();
       expect(result.current[1]).toBe(firstRenderCallbacks);
     }
-    
+
     // Even after state changes, callbacks should remain stable
     act(() => {
       result.current[1].toggle();
     });
-    
+
     expect(result.current[1]).toBe(firstRenderCallbacks);
-    
+
     rerender();
     expect(result.current[1]).toBe(firstRenderCallbacks);
   });
@@ -252,9 +252,11 @@ describe('useBoolean', () => {
   test('should work in a realistic component scenario', () => {
     // Test simulating a real usage pattern
     const TestComponent = () => {
-      const [isVisible, { setTrue: show, setFalse: hide, toggle }] = useBoolean(false);
-      const [isEnabled, { setTrue: enable, setFalse: disable }] = useBoolean(true);
-      
+      const [isVisible, { setTrue: show, setFalse: hide, toggle }] =
+        useBoolean(false);
+      const [isEnabled, { setTrue: enable, setFalse: disable }] =
+        useBoolean(true);
+
       return {
         isVisible,
         isEnabled,
@@ -262,25 +264,25 @@ describe('useBoolean', () => {
         hide,
         toggle,
         enable,
-        disable
+        disable,
       };
     };
-    
+
     const { result } = renderHook(() => TestComponent());
-    
+
     expect(result.current.isVisible).toBe(false);
     expect(result.current.isEnabled).toBe(true);
-    
+
     act(() => {
       result.current.show();
     });
     expect(result.current.isVisible).toBe(true);
-    
+
     act(() => {
       result.current.disable();
     });
     expect(result.current.isEnabled).toBe(false);
-    
+
     act(() => {
       result.current.toggle();
     });

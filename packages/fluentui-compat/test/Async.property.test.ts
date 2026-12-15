@@ -189,4 +189,59 @@ describe('Async (property tests)', () => {
       async.dispose();
     }
   });
+
+  // The trailing timer clears its own id before it re-checks, so maxWait never
+  // counted as expired there: it rescheduled at 0ms until `wait` had passed.
+  test('debounce maxWait runs from the trailing timer once maxWait has passed', () => {
+    jest.useFakeTimers({ now: 0 });
+    const async = new Async();
+    const runs: Array<{ at: number; arg: number }> = [];
+    const debounced = async.debounce((arg: number) => runs.push({ at: performance.now(), arg }), 50, { maxWait: 100 });
+    for (const at of [0, 30, 60, 90]) {
+      jest.advanceTimersByTime(at - performance.now());
+      debounced(at);
+    }
+    jest.advanceTimersByTime(500);
+    expect(runs).toEqual([{ at: 100, arg: 90 }]);
+    async.dispose();
+  });
+
+  // maxWait counted from the last run, however long ago, so the first call
+  // after a quiet spell scheduled a negative delay and spun 0ms timers.
+  test('debounce maxWait after a quiet spell waits `wait` with one timer', () => {
+    jest.useFakeTimers({ now: 0 });
+    const async = new Async();
+    const setTimeoutSpy = jest.spyOn(async, 'setTimeout');
+    const fn = jest.fn();
+    const debounced = async.debounce(fn, 50, { maxWait: 100 });
+    jest.advanceTimersByTime(1000);
+    debounced();
+    jest.advanceTimersByTime(49);
+    expect(fn).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(1);
+    expect(fn).toHaveBeenCalledTimes(1);
+    expect(setTimeoutSpy).toHaveBeenCalledTimes(1);
+    async.dispose();
+  });
+
+  test.each(SEEDS)('debounce maxWait runs every call within maxWait, without spinning (seed %i)', (seed) => {
+    const rand = mulberry32(seed);
+    for (let trial = 0; trial < 20; trial++) {
+      const wait = randInt(rand, 1, 200);
+      const maxWait = randInt(rand, 1, 400);
+      const leading = rand() < 0.3;
+      const async = new Async();
+      const setTimeoutSpy = jest.spyOn(async, 'setTimeout');
+      const { runs, calls } = drive(rand, wait, (fn) => async.debounce(fn, wait, { maxWait, leading }));
+      // Each call's arguments, or a later call's, run within maxWait of it.
+      calls.forEach((at, i) => {
+        const next = runs.find((run) => run.arg >= i);
+        expect(next).toBeDefined();
+        expect(next!.at - at).toBeLessThanOrEqual(maxWait);
+      });
+      expect(runs[runs.length - 1].arg).toBe(calls.length - 1);
+      expect(setTimeoutSpy.mock.calls.length).toBeLessThanOrEqual(2 * calls.length);
+      async.dispose();
+    }
+  });
 });

@@ -313,14 +313,16 @@ export class EventGroup {
    * Removes event listeners from the specified target.
    *
    * This method can remove:
+   * - All events from all targets (if no target is provided); the group stays usable
    * - All events from a target (if only target is provided)
    * - All events of a specific type from a target (if target and eventName provided)
    * - A specific event listener (if all parameters provided)
    *
-   * @param target - The event target to remove listeners from
+   * @param target - The event target to remove listeners from, or undefined for every target
    * @param eventName - Optional event name to filter removal
    * @param callback - Optional specific callback to remove
-   * @param options - Optional event listener options that match the original registration
+   * @param options - Optional event listener options. Like removeEventListener, only the
+   * capture flag is compared, so `true` and `{ capture: true }` match the same listener.
    * @returns This EventGroup instance for method chaining
    *
    * @public
@@ -335,16 +337,14 @@ export class EventGroup {
       return this;
     }
 
-    // If no target specified, remove all events
-    if (!target) {
-      this.dispose();
-      return this;
-    }
-
     // Build list of keys to process
     const keysToProcess: string[] = [];
 
-    if (eventName) {
+    if (!target) {
+      // No target - process every key. This removes listeners without
+      // disposing the group, so on() keeps working afterwards.
+      keysToProcess.push(...this._eventRecords.keys());
+    } else if (eventName) {
       // Specific event name - only process that key
       keysToProcess.push(this._getEventKey(target, eventName));
     } else {
@@ -366,8 +366,8 @@ export class EventGroup {
 
       // Filter records to find ones to remove
       const recordsToRemove = records.filter((record) => {
-        // Must match target
-        if (record.target !== target) {
+        // Must match target if specified
+        if (target && record.target !== target) {
           return false;
         }
 
@@ -388,8 +388,12 @@ export class EventGroup {
           }
         }
 
-        // Must match options if specified
-        if (options !== undefined && record.options !== options) {
+        // Must match the capture flag if options are specified. An options
+        // object passed to off() is never the same object passed to on().
+        if (
+          options !== undefined &&
+          _getCapture(record.options) !== _getCapture(options)
+        ) {
           return false;
         }
 
@@ -548,4 +552,12 @@ export class EventGroup {
     // Clear object references to help garbage collection
     this._parent = undefined;
   }
+}
+
+/**
+ * Returns the capture flag of listener options, the only part of them that
+ * identifies a listener to removeEventListener.
+ */
+function _getCapture(options: EventListenerOptions | undefined): boolean {
+  return typeof options === 'boolean' ? options : !!options?.capture;
 }

@@ -1,0 +1,332 @@
+import { Async } from '../src/Async';
+
+describe('Async', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  describe('dispose', () => {
+    test('cancels pending timeouts, intervals, immediates and animation frames', () => {
+      const async = new Async();
+      const timeout = jest.fn();
+      const interval = jest.fn();
+      const immediate = jest.fn();
+      const frame = jest.fn();
+      async.setTimeout(timeout, 10);
+      async.setInterval(interval, 10);
+      async.setImmediate(immediate);
+      async.requestAnimationFrame(frame);
+
+      async.dispose();
+      jest.advanceTimersByTime(1000);
+
+      expect(timeout).not.toHaveBeenCalled();
+      expect(interval).not.toHaveBeenCalled();
+      expect(immediate).not.toHaveBeenCalled();
+      expect(frame).not.toHaveBeenCalled();
+    });
+
+    test('is safe to call twice', () => {
+      const async = new Async();
+      async.dispose();
+      expect(() => async.dispose()).not.toThrow();
+    });
+
+    test('a disposed instance schedules nothing', () => {
+      const async = new Async();
+      async.dispose();
+      const cb = jest.fn();
+
+      expect(async.setTimeout(cb, 0)).toBe(0);
+      expect(async.setInterval(cb, 1)).toBe(0);
+      expect(async.setImmediate(cb)).toBe(0);
+      expect(async.requestAnimationFrame(cb)).toBe(0);
+      jest.advanceTimersByTime(100);
+      expect(cb).not.toHaveBeenCalled();
+    });
+
+    test('a disposed instance hands back inert throttle and debounce', () => {
+      const async = new Async();
+      async.dispose();
+      const fn = jest.fn(() => 1);
+
+      const throttled = async.throttle(fn, 10);
+      const debounced = async.debounce(fn, 10);
+      throttled();
+      debounced();
+      jest.advanceTimersByTime(100);
+
+      expect(fn).not.toHaveBeenCalled();
+      expect(debounced.pending()).toBe(false);
+      expect(debounced.flush()).toBeUndefined();
+      expect(() => debounced.cancel()).not.toThrow();
+    });
+
+    test('a debounced call made after dispose is not reported as pending', () => {
+      const async = new Async();
+      const fn = jest.fn();
+      const debounced = async.debounce(fn, 50);
+      async.dispose();
+
+      debounced();
+
+      expect(debounced.pending()).toBe(false);
+      debounced.flush();
+      jest.advanceTimersByTime(100);
+      expect(fn).not.toHaveBeenCalled();
+    });
+
+    test('a callback can dispose its own instance', () => {
+      const async = new Async();
+      const later = jest.fn();
+      async.setTimeout(() => {
+        async.dispose();
+      }, 10);
+      async.setTimeout(later, 20);
+
+      jest.advanceTimersByTime(30);
+
+      expect(later).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('callbacks', () => {
+    test('run with the parent as `this`', () => {
+      const parent = { name: 'parent' };
+      const async = new Async(parent);
+      const seen: unknown[] = [];
+      async.setTimeout(function (this: unknown) {
+        seen.push(this);
+      }, 0);
+      async.setInterval(function (this: unknown) {
+        seen.push(this);
+      }, 5);
+      async.requestAnimationFrame(function (this: unknown) {
+        seen.push(this);
+      });
+
+      jest.advanceTimersByTime(20);
+
+      expect(seen.length).toBeGreaterThanOrEqual(3);
+      expect(seen.every((t) => t === parent)).toBe(true);
+      async.dispose();
+    });
+
+    test('errors go to the onError handler and do not stop an interval', () => {
+      const onError = jest.fn();
+      const async = new Async(undefined, onError);
+      const boom = new Error('boom');
+      let ticks = 0;
+      async.setTimeout(() => {
+        throw boom;
+      }, 0);
+      async.setInterval(() => {
+        ticks++;
+        throw boom;
+      }, 10);
+      async.requestAnimationFrame(() => {
+        throw boom;
+      });
+
+      jest.advanceTimersByTime(35);
+
+      expect(ticks).toBe(3);
+      expect(onError).toHaveBeenCalledTimes(5);
+      expect(onError).toHaveBeenCalledWith(boom);
+      async.dispose();
+    });
+
+    test('errors without an onError handler are swallowed', () => {
+      const async = new Async();
+      async.setTimeout(() => {
+        throw new Error('ignored');
+      }, 0);
+      expect(() => jest.advanceTimersByTime(10)).not.toThrow();
+      async.dispose();
+    });
+
+    test('errors from a trailing throttle call go to onError', () => {
+      const onError = jest.fn();
+      const async = new Async(undefined, onError);
+      let calls = 0;
+      const throttled = async.throttle(() => {
+        calls++;
+        if (calls === 2) {
+          throw new Error('trailing');
+        }
+      }, 50);
+
+      throttled();
+      throttled();
+      jest.advanceTimersByTime(60);
+
+      expect(calls).toBe(2);
+      expect(onError).toHaveBeenCalledTimes(1);
+      async.dispose();
+    });
+  });
+
+  describe('setImmediate', () => {
+    test('runs on the next tick and can be cleared', () => {
+      const async = new Async();
+      const ran = jest.fn();
+      const cleared = jest.fn();
+      async.setImmediate(ran);
+      const id = async.setImmediate(cleared);
+      async.clearImmediate(id);
+
+      expect(ran).not.toHaveBeenCalled();
+      jest.advanceTimersByTime(0);
+
+      expect(ran).toHaveBeenCalledTimes(1);
+      expect(cleared).not.toHaveBeenCalled();
+      async.dispose();
+    });
+  });
+
+  describe('requestAnimationFrame', () => {
+    test('can be cancelled', () => {
+      const async = new Async();
+      const cb = jest.fn();
+      const id = async.requestAnimationFrame(cb);
+      async.cancelAnimationFrame(id);
+
+      jest.advanceTimersByTime(100);
+
+      expect(cb).not.toHaveBeenCalled();
+      async.dispose();
+    });
+
+    test('cancelling a frame does not cancel a timeout with the same id', () => {
+      const async = new Async();
+      const timeout = jest.fn();
+      const frame = jest.fn();
+      const timeoutId = async.setTimeout(timeout, 50);
+      const frameId = async.requestAnimationFrame(frame);
+
+      async.cancelAnimationFrame(timeoutId);
+      async.clearTimeout(frameId);
+      jest.advanceTimersByTime(100);
+
+      expect(timeout).toHaveBeenCalledTimes(1);
+      expect(frame).toHaveBeenCalledTimes(1);
+      async.dispose();
+    });
+
+    test('falls back to a 16ms timeout when the window has no requestAnimationFrame', () => {
+      const raf = window.requestAnimationFrame;
+      const caf = window.cancelAnimationFrame;
+      (window as any).requestAnimationFrame = undefined;
+      (window as any).cancelAnimationFrame = undefined;
+      try {
+        const async = new Async();
+        const ran = jest.fn();
+        const cancelled = jest.fn();
+        async.requestAnimationFrame(ran);
+        const id = async.requestAnimationFrame(cancelled);
+        async.cancelAnimationFrame(id);
+
+        jest.advanceTimersByTime(15);
+        expect(ran).not.toHaveBeenCalled();
+        jest.advanceTimersByTime(1);
+        expect(ran).toHaveBeenCalledTimes(1);
+        expect(cancelled).not.toHaveBeenCalled();
+        async.dispose();
+      } finally {
+        window.requestAnimationFrame = raf;
+        window.cancelAnimationFrame = caf;
+      }
+    });
+
+    test('uses the window that owns the target element', () => {
+      const iframe = document.createElement('iframe');
+      document.body.appendChild(iframe);
+      try {
+        const frameWindow = iframe.contentWindow!;
+        const frameElement = frameWindow.document.createElement('div');
+        const frameRaf = jest.fn(() => 1);
+        (frameWindow as any).requestAnimationFrame = frameRaf;
+
+        const async = new Async();
+        // Warm the window cache with the main window first.
+        async.requestAnimationFrame(() => undefined);
+        async.requestAnimationFrame(() => undefined, frameElement);
+
+        expect(frameRaf).toHaveBeenCalledTimes(1);
+        async.dispose();
+      } finally {
+        iframe.remove();
+      }
+    });
+  });
+
+  describe('debounce', () => {
+    test('flush runs a pending call at once and returns its result', () => {
+      const async = new Async();
+      const fn = jest.fn((x: number) => x * 2);
+      const debounced = async.debounce(fn, 100);
+
+      debounced(21);
+      expect(debounced.pending()).toBe(true);
+      expect(debounced.flush()).toBe(42);
+      expect(debounced.pending()).toBe(false);
+      jest.advanceTimersByTime(200);
+
+      expect(fn).toHaveBeenCalledTimes(1);
+      async.dispose();
+    });
+
+    test('flush with nothing pending returns the last result without calling', () => {
+      const async = new Async();
+      const fn = jest.fn(() => 'r');
+      const debounced = async.debounce(fn, 10);
+
+      expect(debounced.flush()).toBeUndefined();
+      debounced();
+      jest.advanceTimersByTime(20);
+      expect(debounced.flush()).toBe('r');
+
+      expect(fn).toHaveBeenCalledTimes(1);
+      async.dispose();
+    });
+  });
+
+  describe('getPerformanceMetrics', () => {
+    const env = process.env.NODE_ENV;
+    afterEach(() => {
+      process.env.NODE_ENV = env;
+    });
+
+    test('returns null outside development', () => {
+      process.env.NODE_ENV = 'production';
+      const async = new Async();
+      expect(async.getPerformanceMetrics()).toBeNull();
+      async.dispose();
+    });
+
+    test('counts calls and active timers in development', () => {
+      process.env.NODE_ENV = 'development';
+      const async = new Async();
+      async.setTimeout(() => undefined, 10);
+      async.setInterval(() => undefined, 10);
+      async.requestAnimationFrame(() => undefined);
+      async.throttle(() => undefined, 10);
+      async.debounce(() => undefined, 10);
+
+      expect(async.getPerformanceMetrics()).toEqual({
+        timeoutCount: 1,
+        intervalCount: 1,
+        animationFrameCount: 1,
+        throttleCount: 1,
+        debounceCount: 1,
+        activeTimers: 3,
+      });
+
+      async.dispose();
+      expect(async.getPerformanceMetrics()).toBeNull();
+    });
+  });
+});

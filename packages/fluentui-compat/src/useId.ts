@@ -27,7 +27,9 @@ let globalIdCounter = 0;
  * This implementation is provided for React 16 and 17 compatibility.
  *
  * @param prefix - Optional prefix for the generated ID (default: 'id')
- * @returns A stable unique ID string
+ * @param providedId - Optional ID to use instead of a generated one, as in
+ * `@fluentui/react-hooks`. Typically an `id` prop the caller passed in.
+ * @returns `providedId` if given, otherwise a stable unique ID string
  *
  * @example
  * ```typescript
@@ -104,7 +106,7 @@ let globalIdCounter = 0;
  *
  * @public
  */
-export function useId(prefix: string = 'id'): string {
+export function useId(prefix: string = 'id', providedId?: string): string {
   // Use React's built-in useId if available (React 18+)
   // This provides better SSR hydration and avoids counter mismatches
   const hasNativeUseId =
@@ -114,6 +116,11 @@ export function useId(prefix: string = 'id'): string {
   // Fallback implementation for React 16 and 17
   // Use useRef to store the ID - it's only initialized once
   const idRef = React.useRef<string | null>(null);
+
+  // Checked after every hook call so hook order never depends on it.
+  if (providedId) {
+    return providedId;
+  }
 
   if (hasNativeUseId && nativeId) {
     // React's useId returns a string like ':r1:' so we add our prefix

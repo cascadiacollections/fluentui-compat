@@ -652,4 +652,57 @@ describe('EventGroup', () => {
       group.dispose();
     });
   });
+
+  describe('off() edge cases', () => {
+    test('off() with no arguments removes every listener but keeps the group usable', () => {
+      const group = new EventGroup();
+      const element = document.createElement('div');
+      const before = jest.fn();
+      const after = jest.fn();
+
+      group.on(element, 'click', before);
+      group.off();
+      group.on(element, 'click', after);
+      element.click();
+
+      expect(before).not.toHaveBeenCalled();
+      expect(after).toHaveBeenCalledTimes(1);
+      group.dispose();
+    });
+
+    test('removes a listener when off() gets an equal, not identical, options object', () => {
+      const group = new EventGroup();
+      const element = document.createElement('div');
+      const cb = jest.fn();
+
+      group.on(element, 'click', cb, { capture: true });
+      group.off(element, 'click', cb, { capture: true });
+      element.click();
+
+      expect(cb).not.toHaveBeenCalled();
+      group.dispose();
+    });
+
+    test('matches options by capture flag, like removeEventListener', () => {
+      const group = new EventGroup();
+      const element = document.createElement('div');
+      const bubble = jest.fn();
+      const capture = jest.fn();
+
+      group.on(element, 'click', bubble);
+      group.on(element, 'click', capture, true);
+      // `false` and `{ passive: true }` both mean the bubble-phase listener.
+      group.off(element, 'click', bubble, { passive: true });
+      group.off(element, 'click', capture, false);
+      element.click();
+
+      expect(bubble).not.toHaveBeenCalled();
+      expect(capture).toHaveBeenCalledTimes(1);
+
+      group.off(element, 'click', capture, { capture: true });
+      element.click();
+      expect(capture).toHaveBeenCalledTimes(1);
+      group.dispose();
+    });
+  });
 });

@@ -1,3 +1,4 @@
+import type { RefObject } from 'react';
 import { useEventCallback } from './useEventCallback';
 import { useIsomorphicLayoutEffect } from './useIsomorphicLayoutEffect';
 
@@ -18,7 +19,7 @@ import { useIsomorphicLayoutEffect } from './useIsomorphicLayoutEffect';
  * - Keyboard shortcuts
  * - Outside click detection
  *
- * @param target - The event target (window, document, or EventTarget), or null to skip
+ * @param target - The event target (window, document, or EventTarget), a ref object holding one, or null to skip
  * @param eventName - The name of the event to listen for
  * @param handler - The event handler callback
  * @param options - Optional event listener options (capture, passive, once)
@@ -148,21 +149,33 @@ export function useOnEvent<K extends keyof DocumentEventMap>(
 ): void;
 
 export function useOnEvent<K extends keyof HTMLElementEventMap>(
-  target: HTMLElement | null | undefined,
+  target:
+    | HTMLElement
+    | RefObject<HTMLElement | null | undefined>
+    | null
+    | undefined,
   eventName: K,
   handler: (event: HTMLElementEventMap[K]) => void,
   options?: boolean | AddEventListenerOptions,
 ): void;
 
 export function useOnEvent(
-  target: EventTarget | null | undefined,
+  target:
+    | EventTarget
+    | RefObject<EventTarget | null | undefined>
+    | null
+    | undefined,
   eventName: string,
   handler: (event: Event) => void,
   options?: boolean | AddEventListenerOptions,
 ): void;
 
 export function useOnEvent(
-  target: EventTarget | null | undefined,
+  target:
+    | EventTarget
+    | RefObject<EventTarget | null | undefined>
+    | null
+    | undefined,
   eventName: string,
   handler: (event: any) => void,
   options?: boolean | AddEventListenerOptions,
@@ -170,19 +183,58 @@ export function useOnEvent(
   // Create a stable event handler that always calls the latest version
   const stableHandler = useEventCallback(handler);
 
+  // Depend on the option values rather than the options object, which is
+  // usually written inline and so is a new object on every render. Depending
+  // on the object re-added the listener each render, which also undid `once`.
+  const isOptionsObject = typeof options === 'object' && options !== null;
+  const capture = isOptionsObject ? options.capture : options;
+  const passive = isOptionsObject ? options.passive : undefined;
+  const once = isOptionsObject ? options.once : undefined;
+  const signal = isOptionsObject ? options.signal : undefined;
+
   // Use layout effect for synchronous attachment
   useIsomorphicLayoutEffect(() => {
-    // Skip if no target or in SSR
-    if (!target || typeof window === 'undefined') {
+    // Skip in SSR
+    if (typeof window === 'undefined') {
       return undefined;
     }
 
+    // Like @fluentui/react-hooks, accept a ref object and use its element.
+    // Check for an event target first: `window` can have a `current` global.
+    const element = !target
+      ? null
+      : _isEventTarget(target)
+        ? target
+        : target.current;
+    if (!element || typeof element.addEventListener !== 'function') {
+      return undefined;
+    }
+
+    const listenerOptions = isOptionsObject
+      ? { capture, passive, once, signal }
+      : capture;
+
     // Add the event listener
-    target.addEventListener(eventName, stableHandler, options);
+    element.addEventListener(eventName, stableHandler, listenerOptions);
 
     // Cleanup function - remove listener on unmount or dependency change
     return () => {
-      target.removeEventListener(eventName, stableHandler, options);
+      element.removeEventListener(eventName, stableHandler, listenerOptions);
     };
-  }, [target, eventName, stableHandler, options]);
+  }, [
+    target,
+    eventName,
+    stableHandler,
+    isOptionsObject,
+    capture,
+    passive,
+    once,
+    signal,
+  ]);
+}
+
+function _isEventTarget(
+  target: EventTarget | RefObject<EventTarget | null | undefined>,
+): target is EventTarget {
+  return typeof (target as EventTarget).addEventListener === 'function';
 }

@@ -260,6 +260,30 @@ export class Async {
   }
 
   /**
+   * Makes a disposed instance usable again. `useAsync` calls this when React
+   * StrictMode remounts a component, so the instance it returned keeps working
+   * and keeps its identity. Only an instance created without a parent or an
+   * error handler can be revived, because `dispose()` drops both.
+   */
+  // Private so it stays out of the public API. useAsync calls it as instance['_revive']().
+  // oxlint-disable-next-line no-unused-private-class-members
+  private _revive(): void {
+    if (!this._isDisposed) {
+      return;
+    }
+    this._isDisposed = false;
+    if (process.env.NODE_ENV === 'development') {
+      developmentMetrics.set(this, {
+        timeoutCount: 0,
+        intervalCount: 0,
+        animationFrameCount: 0,
+        throttleCount: 0,
+        debounceCount: 0,
+      });
+    }
+  }
+
+  /**
    * Gets a cached window reference or retrieves a fresh one if cache is stale.
    * This optimization reduces repeated DOM queries for window access.
    *

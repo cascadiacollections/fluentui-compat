@@ -7,20 +7,21 @@ describe('FluentUICompatPlugin Integration', () => {
 
     // Test various import patterns that should be rewritten
     const testCases = [
-      // Direct package import
+      // The bare package keeps its name: the loader moves mapped names per
+      // specifier, and the rest still come from here.
       {
         input: '@fluentui/utilities',
-        expected: '@cascadiacollections/fluentui-compat',
+        expected: '@fluentui/utilities',
       },
       // Specific export
       {
         input: '@fluentui/utilities/lib/useAsync',
         expected: '@cascadiacollections/fluentui-compat',
       },
-      // Deep submodule that should be preserved
+      // A deep import of an unmapped module is left alone
       {
         input: '@fluentui/utilities/lib/SomeOtherUtility',
-        expected: '@cascadiacollections/fluentui-compat/lib/SomeOtherUtility',
+        expected: '@fluentui/utilities/lib/SomeOtherUtility',
       },
       // Unrelated package should not be touched
       {
@@ -63,7 +64,7 @@ describe('FluentUICompatPlugin Integration', () => {
     const rewriteRequest = (plugin as any).rewriteRequest.bind(plugin);
 
     // Test custom mappings
-    expect(rewriteRequest('@custom/ui-library')).toBe('@my/compat-library');
+    expect(rewriteRequest('@custom/ui-library')).toBe('@custom/ui-library');
     expect(rewriteRequest('@custom/ui-library/OldComponent')).toBe(
       '@my/compat-library',
     );
@@ -83,15 +84,12 @@ describe('FluentUICompatPlugin Integration', () => {
     // Empty string
     expect(rewriteRequest('')).toBe('');
 
-    // Just the package name without trailing slash
-    expect(rewriteRequest('@fluentui/utilities')).toBe(
-      '@cascadiacollections/fluentui-compat',
-    );
+    // Just the package name without trailing slash: the default mapping
+    // lists exports, so the package itself is not redirected
+    expect(rewriteRequest('@fluentui/utilities')).toBe('@fluentui/utilities');
 
     // Package name with trailing slash
-    expect(rewriteRequest('@fluentui/utilities/')).toBe(
-      '@cascadiacollections/fluentui-compat/',
-    );
+    expect(rewriteRequest('@fluentui/utilities/')).toBe('@fluentui/utilities/');
 
     // Similar but different package name
     expect(rewriteRequest('@fluentui/utilities-extended')).toBe(

@@ -1,4 +1,6 @@
 import { ESLintUtils } from '@typescript-eslint/utils';
+import type { TSESTree } from '@typescript-eslint/utils';
+import { compatSpecifierText, importedName, moveToCompat } from './importFix';
 
 const createRule = ESLintUtils.RuleCreator(
   (name) =>
@@ -74,62 +76,23 @@ export const noDirectFluentuiUtilities = createRule({
                     source,
                   },
                   fix(fixer) {
-                    const sourceCode = context.getSourceCode();
-
-                    // Get all compat utilities from this import
-                    const allCompatImports = node.specifiers.filter(
-                      (spec) =>
-                        spec.type === 'ImportSpecifier' &&
-                        spec.imported.type === 'Identifier' &&
-                        compatUtilities.includes(spec.imported.name),
+                    // Async is replaced by useAsync, keeping a local alias.
+                    // Other names keep their specifier text.
+                    return moveToCompat(
+                      fixer,
+                      context.getSourceCode(),
+                      node,
+                      compatImports,
+                      compatImports.map((spec) =>
+                        importedName(spec as TSESTree.ImportSpecifier) ===
+                        'Async'
+                          ? compatSpecifierText(
+                              spec as TSESTree.ImportSpecifier,
+                              'useAsync',
+                            )
+                          : context.getSourceCode().getText(spec),
+                      ),
                     );
-
-                    // Get other imports
-                    const otherImports = node.specifiers.filter(
-                      (spec) => !allCompatImports.includes(spec),
-                    );
-
-                    const compatImportsText = allCompatImports
-                      .map((spec) => {
-                        if (spec.type === 'ImportSpecifier') {
-                          // Handle special case: Async -> useAsync, preserving local alias
-                          if (
-                            spec.imported.type === 'Identifier' &&
-                            spec.imported.name === 'Async'
-                          ) {
-                            return spec.local.name !== 'Async'
-                              ? `useAsync as ${spec.local.name}`
-                              : 'useAsync';
-                          }
-                          return sourceCode.getText(spec);
-                        }
-                        return sourceCode.getText(spec);
-                      })
-                      .join(', ');
-
-                    if (otherImports.length === 0) {
-                      // Replace entire import
-                      return fixer.replaceText(
-                        node,
-                        `import { ${compatImportsText} } from '@cascadiacollections/fluentui-compat';`,
-                      );
-                    } else {
-                      // Keep other imports and add new import
-                      const otherImportsText = otherImports
-                        .map((spec) => sourceCode.getText(spec))
-                        .join(', ');
-
-                      return [
-                        fixer.replaceText(
-                          node,
-                          `import { ${otherImportsText} } from '${source}';`,
-                        ),
-                        fixer.insertTextAfter(
-                          node,
-                          `\nimport { ${compatImportsText} } from '@cascadiacollections/fluentui-compat';`,
-                        ),
-                      ];
-                    }
                   },
                 });
               }

@@ -2,21 +2,8 @@ import { parse } from '@babel/parser';
 import traverse from '@babel/traverse';
 import generate from '@babel/generator';
 import * as t from '@babel/types';
+import { DEFAULT_MAPPINGS } from './defaultMappings';
 import type { ImportMapping } from './index';
-
-// You may want to move this to a shared config file
-const DEFAULT_MAPPINGS: ImportMapping[] = [
-  {
-    from: '@fluentui/utilities',
-    to: '@cascadiacollections/fluentui-compat',
-    exports: {
-      Async: 'Async',
-      useAsync: 'useAsync',
-      useConst: 'useConst',
-      // Add more symbol mappings here
-    },
-  },
-];
 
 interface LoaderOptions {
   mappings?: ImportMapping[];
@@ -27,32 +14,55 @@ function getCompatMapping(mappings: ImportMapping[], source: string) {
   return mappings.find((m) => m.from === source);
 }
 
+/** Looks up an export mapping without reaching Object.prototype names such as `toString`. */
+function mappedName(
+  exportMap: Record<string, string>,
+  importedName: string,
+): string | undefined {
+  return Object.prototype.hasOwnProperty.call(exportMap, importedName)
+    ? exportMap[importedName]
+    : undefined;
+}
+
 export default function importRewriteLoader(this: any, source: string) {
   const options: LoaderOptions = this.getOptions ? this.getOptions() : {};
   const mappings = options.mappings || DEFAULT_MAPPINGS;
   const verbose = options.verbose || false;
+
+  // Most files import none of the mapped packages. Skip parsing them: it is
+  // the expensive part, and the parser rejects some valid TypeScript, such as
+  // `<any>value` assertions, because the JSX plugin is on.
+  if (!mappings.some((m) => source.includes(m.from))) {
+    return source;
+  }
 
   const ast = parse(source, {
     sourceType: 'module',
     plugins: ['jsx', 'typescript'],
   });
   let changed = false;
+  // Imports this loader added. They are visited too, and with `to` equal to
+  // `from` would otherwise be split again forever.
+  const added = new WeakSet<t.ImportDeclaration>();
 
   traverse(ast, {
     ImportDeclaration(path: any) {
+      if (added.has(path.node)) return;
       const mapping = getCompatMapping(mappings, path.node.source.value);
       if (!mapping) return;
-      const { to, exports: exportMap } = mapping;
+      const { from, to, exports: exportMap } = mapping;
       if (!exportMap) {
         // Replace whole import
         path.node.source.value = to;
         changed = true;
         if (verbose)
           console.log(
-            `[import-rewrite-loader] Rewrote import: ${path.node.source.value} -> ${to}`,
+            `[import-rewrite-loader] Rewrote import: ${from} -> ${to}`,
           );
         return;
       }
+      // A side-effect import (`import 'pkg'`) has nothing to move.
+      if (path.node.specifiers.length === 0) return;
       // Split specifiers into mapped and unmapped
       const mapped: t.ImportSpecifier[] = [];
       const unmapped: (
@@ -70,31 +80,37 @@ export default function importRewriteLoader(this: any, source: string) {
         const importedName = t.isIdentifier(spec.imported)
           ? spec.imported.name
           : spec.imported.value;
-        if (exportMap[importedName]) {
+        if (mappedName(exportMap, importedName)) {
           mapped.push(spec);
         } else {
           unmapped.push(spec);
         }
       }
-      if (mapped.length > 0) {
-        // Create new import for compat
-        const compatImport = t.importDeclaration(
-          mapped.map((spec) => {
-            const importedName = t.isIdentifier(spec.imported)
-              ? spec.imported.name
-              : spec.imported.value;
-            return t.importSpecifier(
-              spec.local,
-              t.identifier(exportMap![importedName]),
-            );
-          }),
-          t.stringLiteral(to),
-        );
-        path.insertBefore(compatImport);
-        changed = true;
-        if (verbose)
-          console.log(`[import-rewrite-loader] Added compat import for: ${to}`);
-      }
+      if (mapped.length === 0) return;
+
+      // Create new import for compat
+      const compatImport = t.importDeclaration(
+        mapped.map((spec) => {
+          const importedName = t.isIdentifier(spec.imported)
+            ? spec.imported.name
+            : spec.imported.value;
+          const specifier = t.importSpecifier(
+            spec.local,
+            t.identifier(mappedName(exportMap, importedName)!),
+          );
+          // Keep `import { type X }` type-only.
+          specifier.importKind = spec.importKind;
+          return specifier;
+        }),
+        t.stringLiteral(to),
+      );
+      // Keep `import type { X }` type-only.
+      compatImport.importKind = path.node.importKind;
+      added.add(compatImport);
+      path.insertBefore(compatImport);
+      changed = true;
+      if (verbose)
+        console.log(`[import-rewrite-loader] Added compat import for: ${to}`);
       if (unmapped.length > 0) {
         // Keep original import for unmapped
         path.node.specifiers = unmapped;

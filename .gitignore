@@ -167,3 +167,6 @@ packages/*/_site/
 
 # Rush logs
 **/*.log
+
+# Scratch folders from the webpack plugin build test
+.webpack-build-*

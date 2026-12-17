@@ -1,4 +1,6 @@
 import { ESLintUtils } from '@typescript-eslint/utils';
+import type { TSESTree } from '@typescript-eslint/utils';
+import { compatSpecifierText, moveToCompat } from './importFix';
 
 const createRule = ESLintUtils.RuleCreator(
   (name) =>
@@ -37,36 +39,17 @@ export const preferBundleIcon = createRule({
               node: bundleIconImport,
               messageId: 'preferBundleIcon',
               fix(fixer) {
-                const sourceCode = context.getSourceCode();
-
-                // Check if there are other imports from @fluentui/react-icons
-                const otherImports = node.specifiers.filter(
-                  (spec) => spec !== bundleIconImport,
+                return moveToCompat(
+                  fixer,
+                  context.getSourceCode(),
+                  node,
+                  [bundleIconImport],
+                  [
+                    compatSpecifierText(
+                      bundleIconImport as TSESTree.ImportSpecifier,
+                    ),
+                  ],
                 );
-
-                if (otherImports.length === 0) {
-                  // Replace the entire import statement
-                  return fixer.replaceText(
-                    node,
-                    `import { bundleIcon } from '@cascadiacollections/fluentui-compat';`,
-                  );
-                } else {
-                  // Remove bundleIcon from this import and add a new import
-                  const otherImportsText = otherImports
-                    .map((spec) => sourceCode.getText(spec))
-                    .join(', ');
-
-                  return [
-                    fixer.replaceText(
-                      node,
-                      `import { ${otherImportsText} } from '@fluentui/react-icons';`,
-                    ),
-                    fixer.insertTextAfter(
-                      node,
-                      `\nimport { bundleIcon } from '@cascadiacollections/fluentui-compat';`,
-                    ),
-                  ];
-                }
               },
             });
           }

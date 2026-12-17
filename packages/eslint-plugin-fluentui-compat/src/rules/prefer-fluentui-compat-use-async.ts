@@ -1,4 +1,6 @@
 import { ESLintUtils } from '@typescript-eslint/utils';
+import type { TSESTree } from '@typescript-eslint/utils';
+import { compatSpecifierText, moveToCompat } from './importFix';
 
 const createRule = ESLintUtils.RuleCreator(
   (name) =>
@@ -37,36 +39,19 @@ export const preferUseAsync = createRule({
               node: asyncImport,
               messageId: 'preferUseAsync',
               fix(fixer) {
-                const sourceCode = context.getSourceCode();
-
-                // Check if there are other imports from @fluentui/utilities
-                const otherImports = node.specifiers.filter(
-                  (spec) => spec !== asyncImport,
+                // Keep a local alias: `Async as A` becomes `useAsync as A`.
+                return moveToCompat(
+                  fixer,
+                  context.getSourceCode(),
+                  node,
+                  [asyncImport],
+                  [
+                    compatSpecifierText(
+                      asyncImport as TSESTree.ImportSpecifier,
+                      'useAsync',
+                    ),
+                  ],
                 );
-
-                if (otherImports.length === 0) {
-                  // Replace the entire import statement
-                  return fixer.replaceText(
-                    node,
-                    `import { useAsync } from '@cascadiacollections/fluentui-compat';`,
-                  );
-                } else {
-                  // Remove Async from this import and add a new import
-                  const otherImportsText = otherImports
-                    .map((spec) => sourceCode.getText(spec))
-                    .join(', ');
-
-                  return [
-                    fixer.replaceText(
-                      node,
-                      `import { ${otherImportsText} } from '@fluentui/utilities';`,
-                    ),
-                    fixer.insertTextAfter(
-                      node,
-                      `\nimport { useAsync } from '@cascadiacollections/fluentui-compat';`,
-                    ),
-                  ];
-                }
               },
             });
           }

@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { useConst } from './useConst';
+import { useIsomorphicLayoutEffect } from './useIsomorphicLayoutEffect';
 
 /**
  * Hook to create a stable event handler that always calls the latest version of the callback.
@@ -127,7 +128,9 @@ export function useEventCallback<Args extends unknown[], Return>(
   // Update the ref synchronously after every render but before paint
   // This ensures the callback always has access to the latest props/state
   // Using useLayoutEffect instead of useEffect for synchronous updates
-  React.useLayoutEffect(() => {
+  // useIsomorphicLayoutEffect, so React 18 does not warn when this renders on
+  // the server.
+  useIsomorphicLayoutEffect(() => {
     callbackRef.current = fn;
   }, [fn]);
 

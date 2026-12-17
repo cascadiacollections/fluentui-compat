@@ -1,4 +1,5 @@
 import { ESLintUtils } from '@typescript-eslint/utils';
+import { moveToCompat } from './importFix';
 
 const createRule = ESLintUtils.RuleCreator(
   (name) =>
@@ -68,48 +69,15 @@ export const preferCompatHooks = createRule({
                 hookName: compatHookNames,
               },
               fix(fixer) {
-                const sourceCode = context.getSourceCode();
-
-                // Get all compat hooks from this import
-                const allCompatHooks = node.specifiers.filter(
-                  (spec) =>
-                    spec.type === 'ImportSpecifier' &&
-                    spec.imported.type === 'Identifier' &&
-                    COMPAT_HOOKS.includes(spec.imported.name as any),
+                return moveToCompat(
+                  fixer,
+                  context.getSourceCode(),
+                  node,
+                  compatHookImports,
+                  compatHookImports.map((spec) =>
+                    context.getSourceCode().getText(spec),
+                  ),
                 );
-
-                // Get other (non-compat) imports
-                const otherImports = node.specifiers.filter(
-                  (spec) => !allCompatHooks.includes(spec),
-                );
-
-                const compatHooksText = allCompatHooks
-                  .map((spec) => sourceCode.getText(spec))
-                  .join(', ');
-
-                if (otherImports.length === 0) {
-                  // Replace entire import with fluentui-compat import
-                  return fixer.replaceText(
-                    node,
-                    `import { ${compatHooksText} } from '@cascadiacollections/fluentui-compat';`,
-                  );
-                } else {
-                  // Keep other imports from @fluentui/react-hooks and add new import
-                  const otherImportsText = otherImports
-                    .map((spec) => sourceCode.getText(spec))
-                    .join(', ');
-
-                  return [
-                    fixer.replaceText(
-                      node,
-                      `import { ${otherImportsText} } from '@fluentui/react-hooks';`,
-                    ),
-                    fixer.insertTextAfter(
-                      node,
-                      `\nimport { ${compatHooksText} } from '@cascadiacollections/fluentui-compat';`,
-                    ),
-                  ];
-                }
               },
             });
           }

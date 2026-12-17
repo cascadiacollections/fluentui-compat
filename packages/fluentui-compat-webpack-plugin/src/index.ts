@@ -1,4 +1,5 @@
 import { Compiler } from 'webpack';
+import { DEFAULT_MAPPINGS } from './defaultMappings';
 
 /**
  * Interface for webpack plugins - compatible with both Webpack 4 and 5
@@ -28,22 +29,6 @@ export interface PluginOptions {
   /** Whether to log rewrite operations (default: false) */
   verbose?: boolean;
 }
-
-/**
- * Default import mappings from FluentUI packages to fluentui-compat equivalents
- */
-const DEFAULT_MAPPINGS: ImportMapping[] = [
-  {
-    from: '@fluentui/utilities',
-    to: '@cascadiacollections/fluentui-compat',
-    exports: {
-      Async: 'Async',
-      useAsync: 'useAsync',
-      useConst: 'useConst',
-      useIsomorphicLayoutEffect: 'useIsomorphicLayoutEffect',
-    },
-  },
-];
 
 /**
  * Webpack plugin that rewrites imports from FluentUI packages to use fluentui-compat alternatives
@@ -165,32 +150,40 @@ export class FluentUICompatPlugin implements WebpackPlugin {
   }
 
   /**
-   * Rewrites a module request based on the configured mappings
+   * Rewrites a module request based on the configured mappings.
+   *
+   * A mapping with `exports` only moves the names it lists, and the loader
+   * does that per import specifier. The bare package request therefore keeps
+   * its package: it still carries the unmapped names, and it is also how code
+   * in node_modules (which the loader skips) imports the package. Only a deep
+   * import of a listed export, such as `@fluentui/utilities/lib/Async`, is
+   * sent to the compat package. A mapping without `exports` moves the whole
+   * package, deep imports included.
    */
   private rewriteRequest(request: string): string {
     for (const mapping of this.options.mappings) {
+      if (request !== mapping.from && !request.startsWith(mapping.from + '/')) {
+        continue;
+      }
+
+      if (!mapping.exports) {
+        // Whole-package mapping: keep any subpath.
+        return mapping.to + request.substring(mapping.from.length);
+      }
+
       if (request === mapping.from) {
-        // Direct package replacement
-        return mapping.to;
+        return request;
       }
 
-      if (request.startsWith(mapping.from + '/')) {
-        // Submodule import (e.g., '@fluentui/utilities/lib/Async')
-        const subpath = request.substring(mapping.from.length + 1);
-
-        // Check if we have specific export mappings
-        if (mapping.exports) {
-          for (const [fromExport] of Object.entries(mapping.exports)) {
-            if (subpath === fromExport || subpath.endsWith('/' + fromExport)) {
-              // Map to the specific export in the target package
-              return mapping.to;
-            }
-          }
+      // Submodule import (e.g., '@fluentui/utilities/lib/Async')
+      const subpath = request.substring(mapping.from.length + 1);
+      for (const fromExport of Object.keys(mapping.exports)) {
+        if (subpath === fromExport || subpath.endsWith('/' + fromExport)) {
+          // Map to the specific export in the target package
+          return mapping.to;
         }
-
-        // Default: replace the package but keep the subpath
-        return mapping.to + '/' + subpath;
       }
+      return request;
     }
 
     return request;

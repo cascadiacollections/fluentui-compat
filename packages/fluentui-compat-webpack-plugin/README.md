@@ -129,6 +129,8 @@ This will output rewrite operations to the console:
 | `to` | `string` | ✅ | Target package to rewrite to |
 | `exports` | `Record<string, string>` | ❌ | Specific export mappings. If omitted, rewrites entire package |
 
+With `exports`, only the listed names move. Other names, imports from `node_modules`, and deep imports of other modules (for example `@fluentui/utilities/lib/css`) keep the original package, because the target package does not have them. A deep import of a listed export (for example `@fluentui/utilities/lib/Async`) goes to the target package.
+
 ## TypeScript Support
 
 The plugin includes full TypeScript definitions. For TypeScript projects, you may also want to set up module path mapping in your `tsconfig.json`:

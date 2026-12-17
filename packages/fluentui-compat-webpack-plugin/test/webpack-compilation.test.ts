@@ -119,12 +119,14 @@ describe('Plugin Integration Tests', () => {
       const plugin = new FluentUICompatPlugin();
       const rewriteRequest = (plugin as any).rewriteRequest.bind(plugin);
 
-      const deepPath = '@fluentui/utilities/lib/foo/bar/baz/qux';
-      const result = rewriteRequest(deepPath);
-
-      expect(result).toBe(
-        '@cascadiacollections/fluentui-compat/lib/foo/bar/baz/qux',
+      // A deep path that names a mapped export goes to the compat package.
+      expect(rewriteRequest('@fluentui/utilities/lib/foo/bar/baz/Async')).toBe(
+        '@cascadiacollections/fluentui-compat',
       );
+      // Any other deep path keeps its package: the compat package has no
+      // such file.
+      const deepPath = '@fluentui/utilities/lib/foo/bar/baz/qux';
+      expect(rewriteRequest(deepPath)).toBe(deepPath);
     });
 
     test('should handle query parameters in module requests', () => {
@@ -295,7 +297,7 @@ describe('Plugin Integration Tests', () => {
 
       // Get and invoke the callback
       const callback = mockFactory.hooks.beforeResolve.tap.mock.calls[0][1];
-      const resolveData = { request: '@fluentui/utilities' };
+      const resolveData = { request: '@fluentui/utilities/lib/Async' };
       callback(resolveData);
 
       expect(consoleSpy).toHaveBeenCalledWith(

@@ -347,12 +347,12 @@ describe('FluentUICompatPlugin', () => {
 
       // Test the callback with a rewritable request
       const context = {};
-      const resolveData = { request: '@fluentui/utilities' };
+      const resolveData = { request: '@fluentui/utilities/lib/Async' };
       resolveCallback(context, resolveData);
 
       expect(resolveData.request).toBe('@cascadiacollections/fluentui-compat');
       expect(consoleSpy).toHaveBeenCalledWith(
-        '[FluentUICompatPlugin] Rewriting: @fluentui/utilities -> @cascadiacollections/fluentui-compat',
+        '[FluentUICompatPlugin] Rewriting: @fluentui/utilities/lib/Async -> @cascadiacollections/fluentui-compat',
       );
 
       consoleSpy.mockRestore();
@@ -410,14 +410,16 @@ describe('FluentUICompatPlugin', () => {
         mockCompiler.mockFactory.hooks.beforeResolve?.tap.mock.calls[0][1];
     });
 
-    it('should rewrite direct package imports', () => {
+    it('should leave the bare package to the loader when exports are mapped', () => {
+      // The loader moves mapped names per specifier. What is left still comes
+      // from the original package, as do imports from node_modules.
       const resolveData = {
         request: '@fluentui/utilities',
       };
 
       resolveCallback(resolveData);
 
-      expect(resolveData.request).toBe('@cascadiacollections/fluentui-compat');
+      expect(resolveData.request).toBe('@fluentui/utilities');
     });
 
     it('should rewrite specific export imports', () => {
@@ -496,7 +498,7 @@ describe('FluentUICompatPlugin', () => {
         mockCompiler.mockFactory.hooks.beforeResolve?.tap.mock.calls[0][1];
 
       const resolveData = {
-        request: '@custom/package',
+        request: '@custom/package/lib/SpecificExport',
       };
 
       resolveCallback(resolveData);
@@ -519,13 +521,13 @@ describe('FluentUICompatPlugin', () => {
         mockCompiler.mockFactory.hooks.beforeResolve?.tap.mock.calls[0][1];
 
       const resolveData = {
-        request: '@fluentui/utilities',
+        request: '@fluentui/utilities/lib/Async',
       };
 
       resolveCallback(resolveData);
 
       expect(consoleSpy).toHaveBeenCalledWith(
-        '[FluentUICompatPlugin] Rewriting: @fluentui/utilities -> @cascadiacollections/fluentui-compat',
+        '[FluentUICompatPlugin] Rewriting: @fluentui/utilities/lib/Async -> @cascadiacollections/fluentui-compat',
       );
 
       consoleSpy.mockRestore();
@@ -568,7 +570,7 @@ describe('FluentUICompatPlugin', () => {
       const rewriteRequest = (plugin as any).rewriteRequest.bind(plugin);
 
       expect(rewriteRequest('@fluentui/utilities/')).toBe(
-        '@cascadiacollections/fluentui-compat/',
+        '@fluentui/utilities/',
       );
     });
 
@@ -576,8 +578,9 @@ describe('FluentUICompatPlugin', () => {
       const plugin = new FluentUICompatPlugin();
       const rewriteRequest = (plugin as any).rewriteRequest.bind(plugin);
 
+      // The compat package has no such file, so the path is left alone.
       expect(rewriteRequest('@fluentui/utilities/lib/foo/bar/baz')).toBe(
-        '@cascadiacollections/fluentui-compat/lib/foo/bar/baz',
+        '@fluentui/utilities/lib/foo/bar/baz',
       );
     });
 
@@ -611,9 +614,9 @@ describe('FluentUICompatPlugin', () => {
         '@custom/compat',
       );
 
-      // Should preserve path for non-matching exports
+      // Should leave non-matching exports in the original package
       expect(rewriteRequest('@custom/lib/OtherExport')).toBe(
-        '@custom/compat/OtherExport',
+        '@custom/lib/OtherExport',
       );
     });
   });

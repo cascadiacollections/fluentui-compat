@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { useIsomorphicLayoutEffect } from './useIsomorphicLayoutEffect';
 
 /**
  * Hook to merge multiple refs into a single ref callback.
@@ -121,50 +122,75 @@ export function useMergedRefs<T = any>(
   ...refs: Array<React.Ref<T> | undefined | null>
 ): React.RefCallback<T> & { current: T | null } {
   type MergedRef = React.RefCallback<T> & { current: T | null };
-  const merged = React.useCallback(
-    function mergedRef(instance: T | null) {
-      // Expose the element on the merged ref itself, as @fluentui/react-hooks does.
-      (mergedRef as MergedRef).current = instance;
+  // The refs are compared by hand rather than as a useCallback dependency list:
+  // React only compares as many entries as both lists share, so a ref added
+  // or removed on a later render left the old callback in place (and React
+  // warned that the list changed size).
+  const committed = React.useRef<{
+    refs: Array<React.Ref<T> | undefined | null>;
+    merged: MergedRef;
+  } | null>(null);
 
-      // Update all provided refs with the new instance, collecting how to undo each.
-      // React 19 calls the returned cleanup instead of calling the ref with null,
-      // so a callback ref's own cleanup must be passed through; React 18 ignores it.
-      const cleanups: Array<() => void> = [];
-      refs.forEach((ref) => {
-        if (ref === null || ref === undefined) {
-          // Skip null/undefined refs
-          return;
-        }
+  const previous = committed.current;
+  const merged =
+    previous && sameRefs(previous.refs, refs)
+      ? previous.merged
+      : createMergedRef(refs);
 
-        if (typeof ref === 'function') {
-          // Callback ref - call it with the instance
-          const cleanup = ref(instance);
-          cleanups.push(
-            typeof cleanup === 'function' ? cleanup : () => ref(null),
-          );
-        } else {
-          // RefObject - update the current property
-          // Cast to mutable ref to allow assignment
-          (ref as React.MutableRefObject<T | null>).current = instance;
-          cleanups.push(() => {
-            (ref as React.MutableRefObject<T | null>).current = null;
-          });
-        }
-      });
-      return () => {
-        (mergedRef as MergedRef).current = null;
-        cleanups.forEach((cleanup) => cleanup());
-      };
-    },
-    // The dependency list is the rest parameter itself, so it cannot be an array literal.
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
-    refs,
-  ) as MergedRef;
-
-  // A new callback has not been attached yet.
-  if (!Object.prototype.hasOwnProperty.call(merged, 'current')) {
-    merged.current = null;
-  }
+  useIsomorphicLayoutEffect(() => {
+    committed.current = { refs, merged };
+  });
 
   return merged;
+}
+
+function sameRefs<T>(
+  a: Array<React.Ref<T> | undefined | null>,
+  b: Array<React.Ref<T> | undefined | null>,
+): boolean {
+  return a.length === b.length && a.every((ref, i) => ref === b[i]);
+}
+
+function createMergedRef<T>(
+  refs: Array<React.Ref<T> | undefined | null>,
+): React.RefCallback<T> & { current: T | null } {
+  type MergedRef = React.RefCallback<T> & { current: T | null };
+  const mergedRef = function mergedRef(instance: T | null) {
+    // Expose the element on the merged ref itself, as @fluentui/react-hooks does.
+    (mergedRef as MergedRef).current = instance;
+
+    // Update all provided refs with the new instance, collecting how to undo each.
+    // React 19 calls the returned cleanup instead of calling the ref with null,
+    // so a callback ref's own cleanup must be passed through; React 18 ignores it.
+    const cleanups: Array<() => void> = [];
+    refs.forEach((ref) => {
+      if (ref === null || ref === undefined) {
+        // Skip null/undefined refs
+        return;
+      }
+
+      if (typeof ref === 'function') {
+        // Callback ref - call it with the instance
+        const cleanup = ref(instance);
+        cleanups.push(
+          typeof cleanup === 'function' ? cleanup : () => ref(null),
+        );
+      } else {
+        // RefObject - update the current property
+        // Cast to mutable ref to allow assignment
+        (ref as React.MutableRefObject<T | null>).current = instance;
+        cleanups.push(() => {
+          (ref as React.MutableRefObject<T | null>).current = null;
+        });
+      }
+    });
+
+    return () => {
+      (mergedRef as MergedRef).current = null;
+      cleanups.forEach((cleanup) => cleanup());
+    };
+  } as MergedRef;
+  // Not attached yet.
+  mergedRef.current = null;
+  return mergedRef;
 }

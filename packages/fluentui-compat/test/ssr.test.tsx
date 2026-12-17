@@ -83,3 +83,36 @@ describe('server rendering (no window)', () => {
     }
   });
 });
+
+describe('server rendering without useLayoutEffect', () => {
+  // React 18 logs "useLayoutEffect does nothing on the server" on every server
+  // render of a component that calls it, so no hook may call it directly.
+  test('no hook calls React.useLayoutEffect on the server', () => {
+    const realReact = jest.requireActual<typeof React>('react');
+    const layoutEffect = jest.fn();
+    let hooks!: typeof import('../src/index');
+    jest.isolateModules(() => {
+      jest.doMock('react', () => ({
+        ...realReact,
+        useLayoutEffect: layoutEffect,
+      }));
+      hooks = require('../src/index');
+    });
+    const ref = realReact.createRef<HTMLDivElement>();
+    const Comp = () => {
+      hooks.useAsync();
+      hooks.useBoolean(false);
+      hooks.useConst(1);
+      hooks.useEventCallback(() => 1);
+      hooks.useForceUpdate();
+      hooks.useId();
+      hooks.useMergedRefs(ref);
+      hooks.useOnEvent(undefined, 'click', () => undefined);
+      hooks.usePrevious(1);
+      hooks.useSetTimeout();
+      return null;
+    };
+    renderToString(<Comp />);
+    expect(layoutEffect).not.toHaveBeenCalled();
+  });
+});

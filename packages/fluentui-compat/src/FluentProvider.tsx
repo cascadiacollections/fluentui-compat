@@ -88,11 +88,12 @@ export const SmartFluentProvider = React.forwardRef<
   // Check if this provider would be redundant
   const wouldBeRedundant = React.useMemo(() => {
     if (forceRender) return false;
-    if (!theme) return true;
-    if (!parentTheme) return false;
+    // Without a theme the provider inherits its parent's, so only the other
+    // props decide. A provider that only sets dir or overrides is not redundant.
+    if (theme && !parentTheme) return false;
 
     // If themes are the same, check other props for redundancy
-    if (areThemesEqual(parentTheme, theme)) {
+    if (!theme || areThemesEqual(parentTheme, theme)) {
       const effectiveDir = dir ?? parentContext.dir;
       const effectiveTargetDocument =
         targetDocument ?? parentContext.targetDocument;

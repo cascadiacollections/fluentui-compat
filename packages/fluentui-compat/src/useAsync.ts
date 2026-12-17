@@ -1,5 +1,6 @@
 import { Async } from './Async';
 import * as React from 'react';
+import { useIsomorphicLayoutEffect } from './useIsomorphicLayoutEffect';
 
 /**
  * Sentinel value to indicate uninitialized async instance.
@@ -49,20 +50,21 @@ export function useAsync(): Async {
     asyncRef.current = new Async();
   }
 
-  // Set when the effect's cleanup disposes the instance. React StrictMode runs
-  // mount, cleanup, mount again; the second mount must not keep using the
-  // instance the first cleanup disposed, so it creates a fresh one and
-  // re-renders so callers pick it up.
+  // React StrictMode runs mount, cleanup, mount again. The cleanup disposes the
+  // instance, so the second mount revives that same instance instead of making
+  // a new one: effects and children that captured it during the first render
+  // (for example a mount-only effect) must keep a working instance, and the
+  // hook promises the same reference on every render. On a real unmount
+  // nothing runs after the cleanup, so the instance stays disposed.
+  //
+  // A layout effect, because StrictMode re-runs every layout effect in the tree
+  // before any passive effect: a child's useEffect that schedules through this
+  // instance then sees it revived, even though child effects run first.
   const disposedRef = React.useRef(false);
-  const [, forceRender] = React.useReducer((count: number) => count + 1, 0);
-
-  // Single consolidated effect for cleanup and development warnings
-  // Reduces effect overhead compared to multiple useEffect calls
-  React.useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (disposedRef.current) {
-      asyncRef.current = new Async();
       disposedRef.current = false;
-      forceRender();
+      (asyncRef.current as Async)['_revive']();
     }
     // Type assertion is safe - we guarantee initialization before effect runs
     const instance = asyncRef.current as Async;

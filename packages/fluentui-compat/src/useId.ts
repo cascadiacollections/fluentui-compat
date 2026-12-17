@@ -123,8 +123,10 @@ export function useId(prefix: string = 'id', providedId?: string): string {
   }
 
   if (hasNativeUseId && nativeId) {
-    // React's useId returns a string like ':r1:' so we add our prefix
-    return `${prefix}${nativeId}`;
+    // React 18 returns ids like ':r1:'. A ':' makes `querySelector('#' + id)`
+    // throw, so drop it, as Fluent v9's useId does. React 19.2 already returns
+    // '_r_1_'. React 19.0/19.1 return '«r1»', which CSS accepts as is.
+    return `${prefix}${String(nativeId).replace(/:/g, '')}`;
   }
 
   if (idRef.current === null) {

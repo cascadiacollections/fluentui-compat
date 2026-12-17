@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@cascadiacollections/fluentui-compat-webpack-plugin",
+      "comment": "With an `exports` mapping, the plugin no longer redirects the bare package (or deep imports of modules it does not list) to the target package. Names without a compat export, and imports from node_modules, keep resolving to the original package; they used to resolve to the compat package and come out undefined. The loader keeps side-effect imports and `import type`, ignores Object.prototype names such as `toString`, no longer loops on a mapping whose target equals its source, shares the plugin's default mappings, and skips files that mention no mapped package.",
+      "type": "patch"
+    }
+  ],
+  "packageName": "@cascadiacollections/fluentui-compat-webpack-plugin",
+  "email": "706967+KevinTCoughlin@users.noreply.github.com"
+}

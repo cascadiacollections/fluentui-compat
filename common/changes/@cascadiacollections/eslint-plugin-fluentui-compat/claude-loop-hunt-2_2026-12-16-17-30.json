@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@cascadiacollections/eslint-plugin-fluentui-compat",
+      "comment": "Autofixes keep a default import as a default import, keep aliases (`bundleIcon as bundle`, `Async as A`), and keep `import type` type-only. A default import used to become a named import of the same name.",
+      "type": "patch"
+    }
+  ],
+  "packageName": "@cascadiacollections/eslint-plugin-fluentui-compat",
+  "email": "706967+KevinTCoughlin@users.noreply.github.com"
+}

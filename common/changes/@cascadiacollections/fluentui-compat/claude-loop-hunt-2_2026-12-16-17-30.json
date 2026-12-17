@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@cascadiacollections/fluentui-compat",
+      "comment": "useAsync: under StrictMode the hook keeps returning one instance, and an effect that captured it on the first render (such as a mount-only effect) still schedules work. It used to get a disposed instance whose timers were dropped. useMergedRefs: a ref added or removed on a later render is now attached or detached. useId: with React 18 the id no longer contains `:`, so `querySelector('#' + id)` works, as with Fluent v9. useEventCallback no longer makes React 18 warn about useLayoutEffect during server rendering. SmartFluentProvider: a provider without a theme that sets `dir` or overrides is no longer reported as redundant. FluentThemeConsumer: an inline `themeOverrides` object with unchanged values no longer re-renders every theme consumer.",
+      "type": "patch"
+    }
+  ],
+  "packageName": "@cascadiacollections/fluentui-compat",
+  "email": "706967+KevinTCoughlin@users.noreply.github.com"
+}

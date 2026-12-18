@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@cascadiacollections/fluentui-compat",
+      "comment": "Typecheck and emit with TypeScript 7.1.2, and run type-aware Oxlint with oxlint-tsgolint 7.1.2000. The typescript package stays on the TypeScript 6 compatibility compiler for Heft, ts-jest, and typescript-eslint. No public API change.",
+      "type": "none"
+    }
+  ],
+  "packageName": "@cascadiacollections/fluentui-compat",
+  "email": "cursoragent@cursor.com"
+}

@@ -212,6 +212,8 @@
     // GHSA-3924-r96c-gp9w (minimatch 11.0.6-11.0.9) is fixed in 11.0.10.
     "minimatch@>=7.0.0 <11.0.10": "^11.0.11",
     "glob@>=9.0.0 <14.0.2": "^14.0.6",
+    // ESLint 8 uses the same cache API in v8, which drops the rimraf 3 and glob 7 chain.
+    "eslint@8.57.1>file-entry-cache": "8.0.0",
     // Security: GHSA-37g9-w4hg-h9qr (ws, fixed in 8.23.0) and GHSA-6jpm-p5cq-9q44 (terser,
     // fixed in 5.51.3). Both are in range for their consumers; the overrides only move the lock.
     "ws@>=8.0.0 <8.23.0": "^8.23.0",

@@ -494,6 +494,17 @@ describe('createMemoizer', () => {
     jest.clearAllMocks();
   });
 
+  test('should recompute for the same object after resetMemoizations', () => {
+    const key = { value: 1 };
+    const read = createMemoizer((input: { value: number }) => input.value);
+
+    expect(read(key)).toBe(1);
+    key.value = 2;
+    expect(read(key)).toBe(1);
+    resetMemoizations();
+    expect(read(key)).toBe(2);
+  });
+
   test('should memoize function results based on object identity', () => {
     const mockFn = jest.fn((obj: { value: number }) => obj.value * 2);
     const memoized = createMemoizer(mockFn);

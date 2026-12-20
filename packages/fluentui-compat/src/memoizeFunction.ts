@@ -82,12 +82,18 @@ export function createMemoizer<F extends (input: any) => any>(getValue: F): F {
     return getValue;
   }
 
-  const cache = new WeakMap<any, any>();
+  let cache = new WeakMap<any, any>();
+  let localResetCounter = _resetCounter;
 
   function memoizedGetValue(input: any): any {
     // Fast path for non-objects - cannot be memoized with WeakMap
     if (!input || (typeof input !== 'function' && typeof input !== 'object')) {
       return getValue(input);
+    }
+
+    if (localResetCounter !== _resetCounter) {
+      cache = new WeakMap<any, any>();
+      localResetCounter = _resetCounter;
     }
 
     // Check cache first

@@ -43,9 +43,11 @@ function _isEventTarget(
 interface AttachedListener {
   target: EventTarget;
   eventName: string;
+  handler: EventListener;
   options: boolean | AddEventListenerOptions | undefined;
-  capture: boolean;
-  once: boolean;
+  isOptionsObject: boolean;
+  capture: boolean | undefined;
+  once: boolean | undefined;
   passive: boolean | undefined;
   signal: AbortSignal | undefined;
 }
@@ -195,23 +197,38 @@ export function useOnEvent(
   const stableHandler = useEventCallback(handler);
   const attachedRef = React.useRef<AttachedListener | null>(null);
 
-  const isObjectOptions = typeof options === 'object' && options !== null;
-  const capture =
-    typeof options === 'boolean'
-      ? options
-      : isObjectOptions
-        ? Boolean(options.capture)
-        : false;
-  const once = isObjectOptions ? Boolean(options.once) : false;
-  const passive = isObjectOptions ? options.passive : undefined;
-  const signal = isObjectOptions ? options.signal : undefined;
+  const isOptionsObject = typeof options === 'object' && options !== null;
+  const capture = isOptionsObject ? options.capture : options;
+  const passive = isOptionsObject ? options.passive : undefined;
+  const once = isOptionsObject ? options.once : undefined;
+  const signal = isOptionsObject ? options.signal : undefined;
 
-  // Synchronize listener attachment after every commit. Comparing normalized values
-  // avoids listener churn on inline `{ passive: true }` objects while also reacting
-  // if a RefObject's `.current` mounts or changes across renders.
+  // Clean up on unmount (and StrictMode simulated unmount). Declared before
+  // the sync effect so a StrictMode remount clears before re-attaching.
   useIsomorphicLayoutEffect(() => {
+    return () => {
+      const current = attachedRef.current;
+      if (current !== null) {
+        current.target.removeEventListener(
+          current.eventName,
+          current.handler,
+          current.options,
+        );
+        attachedRef.current = null;
+      }
+    };
+  }, []);
+
+  // Sync after commit (once React has updated ref.current) so a RefObject
+  // target that mounts later, unmounts, or swaps elements updates its listener
+  // while comparing option values avoids churn on inline `{ passive: true }` objects.
+  useIsomorphicLayoutEffect(() => {
+    if (typeof window === 'undefined') {
+      return;
+    }
+
     let resolvedTarget: EventTarget | null = null;
-    if (typeof window !== 'undefined' && target) {
+    if (target) {
       const candidate = _isEventTarget(target) ? target : target.current;
       if (candidate && typeof candidate.addEventListener === 'function') {
         resolvedTarget = candidate;
@@ -219,14 +236,15 @@ export function useOnEvent(
     }
 
     const current = attachedRef.current;
-
     if (
       current !== null &&
       current.target === resolvedTarget &&
       current.eventName === eventName &&
+      current.handler === stableHandler &&
+      current.isOptionsObject === isOptionsObject &&
       current.capture === capture &&
-      current.once === once &&
       current.passive === passive &&
+      current.once === once &&
       current.signal === signal
     ) {
       return;
@@ -235,7 +253,7 @@ export function useOnEvent(
     if (current !== null) {
       current.target.removeEventListener(
         current.eventName,
-        stableHandler,
+        current.handler,
         current.options,
       );
       attachedRef.current = null;
@@ -246,7 +264,9 @@ export function useOnEvent(
       attachedRef.current = {
         target: resolvedTarget,
         eventName,
+        handler: stableHandler,
         options,
+        isOptionsObject,
         capture,
         once,
         passive,
@@ -254,19 +274,4 @@ export function useOnEvent(
       };
     }
   });
-
-  // Always detach on unmount (and during React StrictMode simulated unmount)
-  useIsomorphicLayoutEffect(() => {
-    return () => {
-      const current = attachedRef.current;
-      if (current !== null) {
-        current.target.removeEventListener(
-          current.eventName,
-          stableHandler,
-          current.options,
-        );
-        attachedRef.current = null;
-      }
-    };
-  }, [stableHandler]);
 }

@@ -5,14 +5,14 @@ import {
 } from '@fluentui/react-shared-contexts';
 import { FluentProvider as OriginalFluentProvider } from '@fluentui/react-components';
 import type { FluentProviderProps } from '@fluentui/react-components';
+import { isNotProd } from './env';
 
 /**
  * Helper to compare theme objects for equality.
  * Performs a shallow equality check on theme properties to handle cases where
- * developers mutate theme objects but the values remain the same.
+ * callers construct new theme objects whose token values remain identical.
  *
- * This follows React best practices by avoiding deep recursion and focusing
- * on the actual theme properties that FluentUI uses.
+ * @internal
  */
 function areThemesEqual(theme1: unknown, theme2: unknown): boolean {
   // Fast path: referential equality
@@ -27,46 +27,61 @@ function areThemesEqual(theme1: unknown, theme2: unknown): boolean {
   const t1 = theme1 as Record<string, unknown>;
   const t2 = theme2 as Record<string, unknown>;
 
-  // Get all keys from both objects
   const keys1 = Object.keys(t1);
   const keys2 = Object.keys(t2);
 
-  // Different number of properties means different themes
   if (keys1.length !== keys2.length) return false;
 
-  // Shallow compare all properties
   for (const key of keys1) {
-    // Check if key exists in both objects
     if (!(key in t2)) return false;
-
-    // Shallow equality check for values
     if (t1[key] !== t2[key]) return false;
   }
 
   return true;
 }
 
+/**
+ * Props accepted by {@link SmartFluentProvider}.
+ * Extends Fluent UI's `FluentProviderProps` with an opt-out flag for redundancy skipping.
+ *
+ * @public
+ */
 export interface SmartFluentProviderProps extends FluentProviderProps {
-  /** Whether to always render the provider even if redundant (useful for testing) */
+  /** Whether to always render the underlying `FluentProvider` even when redundant (useful for testing). */
   forceRender?: boolean;
 }
 
 /**
- * A smart FluentProvider that automatically detects when it would be redundant
- * and either warns in development or skips creating a provider in production.
+ * A smart `FluentProvider` that detects when it would be redundant relative to
+ * an ancestor `FluentProvider` and skips mounting a nested provider instance.
  *
- * This helps prevent unnecessary provider nesting while maintaining the same API
- * as the standard FluentProvider.
+ * Redundancy is detected when a parent theme context already exists and this
+ * provider introduces no new `theme`, `dir`, `targetDocument`,
+ * `applyStylesToPortals`, `overrides_unstable`, or `customStyleHooks_unstable`.
+ *
+ * When redundant:
+ * - In non-production builds, logs a development warning so redundant wrappers can be cleaned up.
+ * - Skips rendering `<OriginalFluentProvider>` to eliminate duplicate React context providers and
+ *   CSS variable injection overhead.
+ * - If a `ref`, `as` prop, or HTML wrapper props (such as `className`, `style`, `id`, or `data-*`) are
+ *   supplied, renders a lightweight wrapper element to preserve DOM semantics; otherwise renders
+ *   children directly without an extra wrapper node.
  *
  * @example
  * ```tsx
- * import { SmartFluentProvider } from 'fluentui-compat';
+ * import { SmartFluentProvider } from '@cascadiacollections/fluentui-compat';
+ * import { webLightTheme } from '@fluentui/react-components';
  *
- * // Will automatically detect if this provider is redundant
- * <SmartFluentProvider theme={webLightTheme}>
- *   <MyComponent />
- * </SmartFluentProvider>
+ * function App() {
+ *   return (
+ *     <SmartFluentProvider theme={webLightTheme}>
+ *       <MyComponent />
+ *     </SmartFluentProvider>
+ *   );
+ * }
  * ```
+ *
+ * @public
  */
 export const SmartFluentProvider = React.forwardRef<
   HTMLDivElement,
@@ -77,34 +92,40 @@ export const SmartFluentProvider = React.forwardRef<
     theme,
     dir,
     targetDocument,
+    applyStylesToPortals,
     overrides_unstable,
     customStyleHooks_unstable,
+    as: asProp,
     children,
     ...restProps
   } = props;
   const parentContext = useFluent();
   const parentTheme = React.useContext(ThemeContext);
 
-  // Check if this provider would be redundant
+  // Check if this provider would be redundant relative to an existing ancestor provider
   const wouldBeRedundant = React.useMemo(() => {
     if (forceRender) return false;
-    // Without a theme the provider inherits its parent's, so only the other
-    // props decide. A provider that only sets dir or overrides is not redundant.
-    if (theme && !parentTheme) return false;
+    // Never redundant when there is no ancestor theme context (even if theme is omitted)
+    if (!parentTheme) return false;
 
-    // If themes are the same, check other props for redundancy
+    // Redundant only if theme is omitted (inherits parent) or shallow-equal to parentTheme
     if (!theme || areThemesEqual(parentTheme, theme)) {
       const effectiveDir = dir ?? parentContext.dir;
       const effectiveTargetDocument =
         targetDocument ?? parentContext.targetDocument;
       const hasOverrides =
-        overrides_unstable && Object.keys(overrides_unstable).length > 0;
+        overrides_unstable != null &&
+        Object.keys(overrides_unstable).length > 0;
+      const hasCustomStyleHooks =
+        customStyleHooks_unstable != null &&
+        Object.keys(customStyleHooks_unstable).length > 0;
 
       return (
         effectiveDir === parentContext.dir &&
         effectiveTargetDocument === parentContext.targetDocument &&
+        applyStylesToPortals === undefined &&
         !hasOverrides &&
-        !customStyleHooks_unstable
+        !hasCustomStyleHooks
       );
     }
 
@@ -115,15 +136,16 @@ export const SmartFluentProvider = React.forwardRef<
     parentTheme,
     dir,
     targetDocument,
+    applyStylesToPortals,
     overrides_unstable,
     customStyleHooks_unstable,
     parentContext.dir,
     parentContext.targetDocument,
   ]);
 
-  // In development, warn about redundant providers using useEffect
+  // Warn in non-production builds when a redundant provider is detected
   React.useEffect(() => {
-    if (process.env.NODE_ENV !== 'production' && wouldBeRedundant) {
+    if (isNotProd() && wouldBeRedundant) {
       console.warn(
         'SmartFluentProvider: This provider appears redundant. ' +
           'It provides the same theme and context as its parent. ' +
@@ -132,15 +154,34 @@ export const SmartFluentProvider = React.forwardRef<
     }
   }, [wouldBeRedundant]);
 
-  // Always use OriginalFluentProvider for consistent behavior and API compatibility
+  if (wouldBeRedundant) {
+    const hasWrapperProps =
+      asProp !== undefined ||
+      ref != null ||
+      Object.values(restProps).some((value) => value !== undefined);
+
+    if (hasWrapperProps) {
+      const WrapperTag: React.ElementType = asProp ?? 'div';
+      return (
+        <WrapperTag ref={ref} dir={dir} {...restProps}>
+          {children}
+        </WrapperTag>
+      );
+    }
+
+    return <>{children}</>;
+  }
+
   return (
     <OriginalFluentProvider
       ref={ref}
       theme={theme}
       dir={dir}
       targetDocument={targetDocument}
+      applyStylesToPortals={applyStylesToPortals}
       overrides_unstable={overrides_unstable}
       customStyleHooks_unstable={customStyleHooks_unstable}
+      as={asProp}
       {...restProps}
     >
       {children}

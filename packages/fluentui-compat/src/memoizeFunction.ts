@@ -32,6 +32,14 @@ interface IMemoizeNode {
  * Reset all memoizations by incrementing the global reset counter.
  * This is more efficient than clearing individual caches.
  *
+ * @example
+ * ```typescript
+ * import { resetMemoizations } from '@cascadiacollections/fluentui-compat';
+ *
+ * // Clear all memoizeFunction caches between tests or major state resets
+ * resetMemoizations();
+ * ```
+ *
  * @public
  */
 export function resetMemoizations(): void {
@@ -43,13 +51,14 @@ export function resetMemoizations(): void {
 }
 
 /**
- * Utility for providing a custom WeakMap implementation for testing.
+ * Legacy no-op retained for backwards compatibility with `@fluentui/utilities`.
+ * Modern environments use the native global `WeakMap` directly.
  *
- * @internal
+ * @deprecated No-op retained for backwards compatibility; native `WeakMap` is always used when available.
+ * @public
  */
-export function setMemoizeWeakMap(/* _weakMapImpl: any */): void {
-  // This is primarily for testing - we'll use the global WeakMap check instead
-  // of a mutable reference to avoid potential security issues
+export function setMemoizeWeakMap(): void {
+  // No-op: native global WeakMap is always used to avoid mutable global state
 }
 
 /**

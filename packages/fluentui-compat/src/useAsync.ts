@@ -1,6 +1,7 @@
 import { Async } from './Async';
 import * as React from 'react';
 import { useIsomorphicLayoutEffect } from './useIsomorphicLayoutEffect';
+import { isDev } from './env';
 
 /**
  * Sentinel value to indicate uninitialized async instance.
@@ -18,8 +19,8 @@ const UNINITIALIZED = Symbol('useAsync.uninitialized');
  * - **Immutability**: Ensures stable reference identity across all renders
  * - **Type safety**: Leverages TypeScript strict mode and const assertions
  *
- * @returns \{Async\} A stable Async instance that will be disposed on component unmount.
- *                   The returned instance maintains referential identity across renders.
+ * @returns A stable {@link Async} instance that will be disposed on component unmount.
+ *          The returned instance maintains referential identity across renders.
  *
  * @example
  * ```tsx
@@ -70,7 +71,7 @@ export function useAsync(): Async {
     const instance = asyncRef.current as Async;
 
     // Development-time monitoring - cache check result
-    const isDevelopment = process.env.NODE_ENV === 'development';
+    const isDevelopment = isDev();
     let startTime: number | undefined;
 
     if (isDevelopment) {
@@ -99,9 +100,8 @@ export function useAsync(): Async {
   // Call useDebugValue on every render. React's production build turns the hook
   // into an empty function, and a conditional call would change hook order between
   // development and production.
-  React.useDebugValue(
-    process.env.NODE_ENV === 'development' ? asyncRef.current : null,
-    (async) => (async ? 'Async(active)' : 'Async(disposed)'),
+  React.useDebugValue(isDev() ? asyncRef.current : null, (async) =>
+    async ? 'Async(active)' : 'Async(disposed)',
   );
 
   // Type assertion is safe - we guarantee initialization above

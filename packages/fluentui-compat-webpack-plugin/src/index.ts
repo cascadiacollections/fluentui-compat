@@ -1,5 +1,7 @@
 import { Compiler } from 'webpack';
-import { DEFAULT_MAPPINGS } from './defaultMappings';
+import { DEFAULT_MAPPINGS, type ImportMapping } from './defaultMappings';
+
+export { DEFAULT_MAPPINGS, type ImportMapping } from './defaultMappings';
 
 /**
  * Interface for webpack plugins - compatible with both Webpack 4 and 5
@@ -9,22 +11,10 @@ interface WebpackPlugin {
 }
 
 /**
- * Configuration for import mapping rules
- */
-export interface ImportMapping {
-  /** The original package/module to match (e.g., '@fluentui/utilities') */
-  from: string;
-  /** The target package to rewrite to (e.g., '@cascadiacollections/fluentui-compat') */
-  to: string;
-  /** Specific exports to map (optional). If not provided, maps all exports. */
-  exports?: Record<string, string>;
-}
-
-/**
  * Configuration options for the FluentUI Compat Webpack Plugin
  */
 export interface PluginOptions {
-  /** Array of import mapping rules. If not provided, uses default mappings. */
+  /** Array of import mapping rules. If not provided, uses {@link DEFAULT_MAPPINGS}. */
   mappings?: ImportMapping[];
   /** Whether to log rewrite operations (default: false) */
   verbose?: boolean;

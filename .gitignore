@@ -150,6 +150,8 @@ common/temp/
 # Package build artifacts
 **/dist/
 **/lib/
+!site/lib/
+!site/lib/**
 **/lib-*/
 **/temp/
 **/.rush/

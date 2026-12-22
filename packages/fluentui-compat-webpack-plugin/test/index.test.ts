@@ -146,7 +146,55 @@ import { Foo } from '@other/package';
     );
 
     // Type imports should not be rewritten (they don't have runtime impact)
-    expect(output).toContain(`from '@fluentui/utilities'`);
+    expect(output).toBe(input);
+  });
+
+  it('rewrites expanded @fluentui/utilities exports using unified DEFAULT_MAPPINGS', () => {
+    const input = `import { Async, EventGroup, memoizeFunction, createMemoizer, resetMemoizations, getWindow, useIsomorphicLayoutEffect } from '@fluentui/utilities';`;
+    const output = importRewriteLoader.call(
+      { getOptions: () => ({ verbose: false }) },
+      input,
+    );
+    expect(output).toContain(`from "@cascadiacollections/fluentui-compat"`);
+    expect(output).not.toContain(`from '@fluentui/utilities'`);
+    for (const sym of [
+      'Async',
+      'EventGroup',
+      'memoizeFunction',
+      'createMemoizer',
+      'resetMemoizations',
+      'getWindow',
+      'useIsomorphicLayoutEffect',
+    ]) {
+      expect(output).toContain(sym);
+    }
+  });
+
+  it('rewrites @fluentui/react-hooks exports to @cascadiacollections/fluentui-compat', () => {
+    const input = `import { useAsync, useBoolean, useConst, useEventCallback, useForceUpdate, useId, useIsomorphicLayoutEffect, useMergedRefs, useOnEvent, usePrevious, useSetTimeout, UnmappedHook } from '@fluentui/react-hooks';`;
+    const output = importRewriteLoader.call(
+      { getOptions: () => ({ verbose: false }) },
+      input,
+    );
+    expect(output).toContain(`from "@cascadiacollections/fluentui-compat"`);
+    expect(output).toContain(
+      `import { UnmappedHook } from '@fluentui/react-hooks'`,
+    );
+    for (const sym of [
+      'useAsync',
+      'useBoolean',
+      'useConst',
+      'useEventCallback',
+      'useForceUpdate',
+      'useId',
+      'useIsomorphicLayoutEffect',
+      'useMergedRefs',
+      'useOnEvent',
+      'usePrevious',
+      'useSetTimeout',
+    ]) {
+      expect(output).toContain(sym);
+    }
   });
 
   it('handles aliased imports correctly', () => {
@@ -180,7 +228,11 @@ import { Foo } from '@other/package';
     expect(output).toContain('OtherThing');
   });
 });
-import { FluentUICompatPlugin, ImportMapping } from '../src/index';
+import {
+  FluentUICompatPlugin,
+  ImportMapping,
+  DEFAULT_MAPPINGS,
+} from '../src/index';
 
 // Mock webpack compiler for testing
 const createMockCompiler = () => {
@@ -216,6 +268,10 @@ describe('FluentUICompatPlugin', () => {
     it('should use default options when none provided', () => {
       const plugin = new FluentUICompatPlugin();
       expect(plugin).toBeInstanceOf(FluentUICompatPlugin);
+      expect(DEFAULT_MAPPINGS.map((m) => m.from)).toEqual([
+        '@fluentui/utilities',
+        '@fluentui/react-hooks',
+      ]);
     });
 
     it('should use provided options', () => {
@@ -430,6 +486,18 @@ describe('FluentUICompatPlugin', () => {
       resolveCallback(resolveData);
 
       expect(resolveData.request).toBe('@cascadiacollections/fluentui-compat');
+
+      const eventGroupResolve = {
+        request: '@fluentui/utilities/lib/EventGroup',
+      };
+      resolveCallback(eventGroupResolve);
+      expect(eventGroupResolve.request).toBe(
+        '@cascadiacollections/fluentui-compat',
+      );
+
+      const hookResolve = { request: '@fluentui/react-hooks/lib/useBoolean' };
+      resolveCallback(hookResolve);
+      expect(hookResolve.request).toBe('@cascadiacollections/fluentui-compat');
     });
 
     it('should rewrite submodule imports when no specific mapping exists', () => {

@@ -218,4 +218,16 @@ export default MyButton;
     const output = importRewriteLoader.call(loaderContext, input);
     expect(createImportRewriteSnapshot(input, output)).toMatchSnapshot();
   });
+
+  test('should match snapshot for @fluentui/react-hooks rewrite', () => {
+    const input = `import { useBoolean, useOnEvent, useSetTimeout, useUnmapped } from '@fluentui/react-hooks';`;
+    const output = importRewriteLoader.call(loaderContext, input);
+    expect(createImportRewriteSnapshot(input, output)).toMatchSnapshot();
+  });
+
+  test('should match snapshot for expanded @fluentui/utilities rewrite', () => {
+    const input = `import { EventGroup, memoizeFunction, getWindow, useIsomorphicLayoutEffect } from '@fluentui/utilities';`;
+    const output = importRewriteLoader.call(loaderContext, input);
+    expect(createImportRewriteSnapshot(input, output)).toMatchSnapshot();
+  });
 });

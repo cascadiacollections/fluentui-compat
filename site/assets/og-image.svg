@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <rect width="1200" height="630" fill="#0c1a17"/>
+  <!-- Architectural hairline grid -->
+  <g stroke="#edf0e9" stroke-opacity="0.1" stroke-width="1">
+    <line x1="72" y1="0" x2="72" y2="630"/>
+    <line x1="1128" y1="0" x2="1128" y2="630"/>
+    <line x1="0" y1="72" x2="1200" y2="72"/>
+    <line x1="0" y1="558" x2="1200" y2="558"/>
+    <line x1="740" y1="72" x2="740" y2="558"/>
+  </g>
+
+  <!-- Cascadia Collections brand mark -->
+  <rect x="72" y="96" width="44" height="44" fill="#d7ff64"/>
+  <text x="94" y="124" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="800" fill="#0a2620" letter-spacing="-0.5">CC</text>
+  <text x="132" y="124" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="18" font-weight="800" fill="#edf0e9" letter-spacing="1.4">CASCADIA COLLECTIONS</text>
+
+  <!-- Eyebrow -->
+  <text x="72" y="205" font-family="ui-monospace, SF Mono, Menlo, monospace" font-size="16" font-weight="600" fill="#f4a261" letter-spacing="2.4">REACT 16-19 · FLUENT UI COMPATIBILITY LAYER</text>
+
+  <!-- Headline -->
+  <text x="72" y="290" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="72" font-weight="800" fill="#edf0e9" letter-spacing="-2.4">fluentui-compat</text>
+
+  <!-- Subtitle -->
+  <text x="72" y="352" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="26" font-weight="500" fill="#a9bab3">Drop-in Fluent UI v8 to v9 hooks, components,</text>
+  <text x="72" y="388" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="26" font-weight="500" fill="#a9bab3">and zero-code-change build tooling built for speed.</text>
+
+  <!-- Package pills -->
+  <rect x="72" y="438" width="218" height="44" fill="#d7ff64"/>
+  <text x="181" y="466" text-anchor="middle" font-family="ui-monospace, SF Mono, Menlo, monospace" font-size="15" font-weight="700" fill="#0a2620">fluentui-compat</text>
+
+  <rect x="304" y="438" width="186" height="44" fill="#132622" stroke="#edf0e9" stroke-opacity="0.22"/>
+  <text x="397" y="466" text-anchor="middle" font-family="ui-monospace, SF Mono, Menlo, monospace" font-size="14" font-weight="600" fill="#edf0e9">webpack-plugin</text>
+
+  <rect x="504" y="438" width="174" height="44" fill="#132622" stroke="#edf0e9" stroke-opacity="0.22"/>
+  <text x="591" y="466" text-anchor="middle" font-family="ui-monospace, SF Mono, Menlo, monospace" font-size="14" font-weight="600" fill="#edf0e9">eslint-plugin</text>
+
+  <!-- Right-side architectural code preview card -->
+  <rect x="772" y="130" width="324" height="352" fill="#132622" stroke="#edf0e9" stroke-opacity="0.2"/>
+  <rect x="772" y="130" width="324" height="38" fill="#18302b"/>
+  <text x="792" y="154" font-family="ui-monospace, SF Mono, Menlo, monospace" font-size="13" font-weight="600" fill="#a9bab3" letter-spacing="1.2">ZERO-LEAK HOOKS</text>
+
+  <text x="792" y="206" font-family="ui-monospace, SF Mono, Menlo, monospace" font-size="15" fill="#d7ff64">import {</text>
+  <text x="812" y="234" font-family="ui-monospace, SF Mono, Menlo, monospace" font-size="15" fill="#edf0e9">bundleIcon,</text>
+  <text x="812" y="262" font-family="ui-monospace, SF Mono, Menlo, monospace" font-size="15" fill="#edf0e9">SmartFluentProvider,</text>
+  <text x="812" y="290" font-family="ui-monospace, SF Mono, Menlo, monospace" font-size="15" fill="#edf0e9">useAsync,</text>
+  <text x="812" y="318" font-family="ui-monospace, SF Mono, Menlo, monospace" font-size="15" fill="#edf0e9">useOnEvent,</text>
+  <text x="812" y="346" font-family="ui-monospace, SF Mono, Menlo, monospace" font-size="15" fill="#edf0e9">useEventCallback</text>
+  <text x="792" y="374" font-family="ui-monospace, SF Mono, Menlo, monospace" font-size="15" fill="#d7ff64">} from</text>
+  <text x="792" y="402" font-family="ui-monospace, SF Mono, Menlo, monospace" font-size="14" fill="#f4a261">'@cascadiacollections/</text>
+  <text x="802" y="424" font-family="ui-monospace, SF Mono, Menlo, monospace" font-size="14" fill="#f4a261">fluentui-compat';</text>
+
+  <line x1="792" y1="448" x2="1076" y2="448" stroke="#edf0e9" stroke-opacity="0.14"/>
+  <text x="792" y="468" font-family="ui-monospace, SF Mono, Menlo, monospace" font-size="12" fill="#a9bab3">SSR SAFE · STRICTMODE · MIT</text>
+
+  <!-- Footer domain -->
+  <text x="72" y="596" font-family="ui-monospace, SF Mono, Menlo, monospace" font-size="14" fill="#a9bab3">fluentui-compat.cascadiacollections.com</text>
+  <text x="1128" y="596" text-anchor="end" font-family="ui-monospace, SF Mono, Menlo, monospace" font-size="14" fill="#a9bab3">github.com/cascadiacollections/fluentui-compat</text>
+</svg>

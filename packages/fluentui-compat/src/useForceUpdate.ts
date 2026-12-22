@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { isDev } from './env';
 
 /**
  * Development-time tracking for useForceUpdate usage patterns
@@ -101,7 +102,7 @@ export function useForceUpdate(): () => void {
   const metricsRef = React.useRef<ForceUpdateMetrics | null>(null);
 
   // Initialize metrics on first render in development
-  if (process.env.NODE_ENV === 'development' && !metricsRef.current) {
+  if (isDev() && !metricsRef.current) {
     metricsRef.current = {
       callCount: 0,
       lastCallTime: 0,
@@ -112,7 +113,7 @@ export function useForceUpdate(): () => void {
 
   // Create stable force update function with development monitoring
   const forceUpdate = React.useCallback(() => {
-    if (process.env.NODE_ENV === 'development' && metricsRef.current) {
+    if (isDev() && metricsRef.current) {
       const now = Date.now();
       const metrics = metricsRef.current;
 
@@ -164,7 +165,7 @@ export function useForceUpdate(): () => void {
 
   // Development-time cleanup warning
   React.useEffect(() => {
-    if (process.env.NODE_ENV === 'development') {
+    if (isDev()) {
       return () => {
         if (metricsRef.current) {
           const { callCount, componentMountTime } = metricsRef.current;
@@ -186,7 +187,7 @@ export function useForceUpdate(): () => void {
 
   // React DevTools integration for debugging
   React.useDebugValue(
-    process.env.NODE_ENV === 'development' && metricsRef.current
+    isDev() && metricsRef.current
       ? `ForceUpdate(calls: ${metricsRef.current.callCount})`
       : null,
   );

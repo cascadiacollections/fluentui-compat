@@ -71,6 +71,14 @@ jobs:
           cd ../eslint-plugin-fluentui-compat
           npm test
 
+      - name: Build documentation site
+        run: |
+          set -eu
+          node site/build.mjs
+          for f in index.html api/index.html guides/index.html blog/index.html 404.html _headers robots.txt sitemap.xml; do
+            test -s "site/dist/$f" || { echo "missing site/dist/$f"; exit 1; }
+          done
+
       - name: Package and test publish
         run: |
           cd packages/fluentui-compat

@@ -1,4 +1,5 @@
-import { renderHook } from '@testing-library/react';
+import React, { useRef, useState } from 'react';
+import { render, renderHook, fireEvent, screen } from '@testing-library/react';
 import { useOnEvent } from '../src/useOnEvent';
 
 describe('useOnEvent', () => {
@@ -292,5 +293,124 @@ describe('useOnEvent', () => {
     expect(addEventListenerSpy).toHaveBeenCalledTimes(1);
 
     addEventListenerSpy.mockRestore();
+  });
+
+  it('accepts a React RefObject and fires events on the referenced element', () => {
+    const onClick = jest.fn();
+
+    function Box() {
+      const boxRef = useRef<HTMLDivElement>(null);
+      useOnEvent(boxRef, 'click', onClick);
+      return (
+        <div ref={boxRef} data-testid="box">
+          Click me
+        </div>
+      );
+    }
+
+    const { unmount } = render(<Box />);
+
+    const box = screen.getByTestId('box');
+    fireEvent.click(box);
+    expect(onClick).toHaveBeenCalledTimes(1);
+
+    unmount();
+    fireEvent.click(box);
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('attaches and detaches when a RefObject element mounts and unmounts conditionally', () => {
+    const onClick = jest.fn();
+
+    function ConditionalBox() {
+      const [shown, setShown] = useState(false);
+      const boxRef = useRef<HTMLDivElement>(null);
+      useOnEvent(boxRef, 'click', onClick);
+      return (
+        <div>
+          <button data-testid="toggle" onClick={() => setShown((s) => !s)}>
+            Toggle
+          </button>
+          {shown && (
+            <div ref={boxRef} data-testid="cond-box">
+              Conditional
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    render(<ConditionalBox />);
+    expect(screen.queryByTestId('cond-box')).not.toBeInTheDocument();
+
+    // Mount the ref element
+    fireEvent.click(screen.getByTestId('toggle'));
+    fireEvent.click(screen.getByTestId('cond-box'));
+    expect(onClick).toHaveBeenCalledTimes(1);
+
+    // Unmount the ref element and re-mount it
+    fireEvent.click(screen.getByTestId('toggle'));
+    fireEvent.click(screen.getByTestId('toggle'));
+    fireEvent.click(screen.getByTestId('cond-box'));
+    expect(onClick).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not churn listeners across re-renders when inline options objects have identical values', () => {
+    const handler = jest.fn();
+    const addSpy = jest.spyOn(window, 'addEventListener');
+    const removeSpy = jest.spyOn(window, 'removeEventListener');
+
+    const { rerender, unmount } = renderHook(
+      ({ tick }) => {
+        void tick;
+        // Brand-new object literal on every render
+        useOnEvent(window, 'scroll', handler, {
+          passive: true,
+          capture: false,
+        });
+      },
+      { initialProps: { tick: 0 } },
+    );
+
+    expect(addSpy).toHaveBeenCalledTimes(1);
+    expect(removeSpy).toHaveBeenCalledTimes(0);
+
+    rerender({ tick: 1 });
+    rerender({ tick: 2 });
+    rerender({ tick: 3 });
+
+    // No churn! Still only 1 addEventListener and 0 removeEventListener calls
+    expect(addSpy).toHaveBeenCalledTimes(1);
+    expect(removeSpy).toHaveBeenCalledTimes(0);
+
+    unmount();
+    expect(removeSpy).toHaveBeenCalledTimes(1);
+
+    addSpy.mockRestore();
+    removeSpy.mockRestore();
+  });
+
+  it('re-attaches listener when option values actually change', () => {
+    const handler = jest.fn();
+    const addSpy = jest.spyOn(window, 'addEventListener');
+    const removeSpy = jest.spyOn(window, 'removeEventListener');
+
+    const { rerender } = renderHook(
+      ({ passive }) => {
+        useOnEvent(window, 'scroll', handler, { passive });
+      },
+      { initialProps: { passive: true } },
+    );
+
+    expect(addSpy).toHaveBeenCalledTimes(1);
+    expect(removeSpy).toHaveBeenCalledTimes(0);
+
+    rerender({ passive: false });
+
+    expect(removeSpy).toHaveBeenCalledTimes(1);
+    expect(addSpy).toHaveBeenCalledTimes(2);
+
+    addSpy.mockRestore();
+    removeSpy.mockRestore();
   });
 });

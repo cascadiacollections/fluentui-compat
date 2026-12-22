@@ -2,8 +2,7 @@ import { parse } from '@babel/parser';
 import traverse from '@babel/traverse';
 import generate from '@babel/generator';
 import * as t from '@babel/types';
-import { DEFAULT_MAPPINGS } from './defaultMappings';
-import type { ImportMapping } from './index';
+import { DEFAULT_MAPPINGS, type ImportMapping } from './defaultMappings';
 
 interface LoaderOptions {
   mappings?: ImportMapping[];

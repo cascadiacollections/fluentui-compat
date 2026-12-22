@@ -1,3 +1,5 @@
+import { isDev } from './env';
+
 /**
  * Event listener options that can be passed to addEventListener.
  *
@@ -11,11 +13,13 @@ export type EventListenerOptions = boolean | AddEventListenerOptions;
  * @public
  */
 export interface IEventTarget {
+  /** Registers an event listener for the specified event name. */
   addEventListener(
     eventName: string,
     callback: EventListener,
     options?: EventListenerOptions,
   ): void;
+  /** Removes a previously registered event listener for the specified event name. */
   removeEventListener(
     eventName: string,
     callback: EventListener,
@@ -151,7 +155,7 @@ interface IEventRecord {
  * events.dispose();
  * ```
  *
- * @see {@link useOnEvent} for a React hook alternative
+ * @see {@link (useOnEvent:1) | useOnEvent} for a React hook alternative
  * @see {@link https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/addEventListener | addEventListener on MDN}
  *
  * @public
@@ -252,7 +256,7 @@ export class EventGroup {
   ): EventGroup {
     // Validate that instance is not disposed
     if (this._isDisposed) {
-      if (process.env.NODE_ENV === 'development') {
+      if (isDev()) {
         console.warn(
           'EventGroup: Attempted to add event listener to disposed instance.',
         );
@@ -262,7 +266,7 @@ export class EventGroup {
 
     // Validate inputs
     if (!target || !eventName || !callback) {
-      if (process.env.NODE_ENV === 'development') {
+      if (isDev()) {
         console.warn('EventGroup: Invalid arguments provided to on() method.');
       }
       return this;
@@ -447,7 +451,7 @@ export class EventGroup {
       callback.apply(this._parent, args);
     } catch (error) {
       // Re-throw errors but ensure they don't break event handling
-      if (process.env.NODE_ENV === 'development') {
+      if (isDev()) {
         console.error('EventGroup: Error in event callback:', error);
       }
       throw error;
@@ -478,7 +482,7 @@ export class EventGroup {
           try {
             record.callback.call(record.target, eventArgs);
           } catch (error) {
-            if (process.env.NODE_ENV === 'development') {
+            if (isDev()) {
               console.error(
                 `EventGroup: Error raising event "${eventName}":`,
                 error,
@@ -536,7 +540,7 @@ export class EventGroup {
           );
         } catch (error) {
           // Ignore errors during cleanup
-          if (process.env.NODE_ENV === 'development') {
+          if (isDev()) {
             console.warn(
               'EventGroup: Error removing event listener during disposal:',
               error,

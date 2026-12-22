@@ -1,10 +1,22 @@
 import * as React from 'react';
+import { isNotProd } from './env';
 
-/** The timeout ID type that works across different environments */
+/**
+ * Timeout handle type returned by `setTimeout` across browser and Node.js environments.
+ *
+ * @public
+ */
 export type TimeoutId = ReturnType<typeof setTimeout>;
 
+/**
+ * Return value of {@link useSetTimeout}, exposing managed `setTimeout` and `clearTimeout` functions.
+ *
+ * @public
+ */
 export type UseSetTimeoutReturnType = {
+  /** Schedules a callback after `duration` ms and automatically cancels it if the component unmounts. */
   setTimeout: (callback: () => void, duration: number) => TimeoutId;
+  /** Cancels a pending timeout previously scheduled via `setTimeout`. */
   clearTimeout: (id: TimeoutId) => void;
 };
 
@@ -12,8 +24,8 @@ export type UseSetTimeoutReturnType = {
 const DEV_MAX_ACTIVE_TIMEOUTS = 50;
 const DEV_LONG_TIMEOUT_THRESHOLD = 60000; // 1 minute
 
-/** Check if we're in development mode (evaluated at runtime for test compatibility) */
-const isDevelopment = () => process.env.NODE_ENV !== 'production';
+/** Check if we're in a non-production environment (evaluated at runtime for test compatibility) */
+const isDevelopment = (): boolean => isNotProd();
 
 /**
  * Hook to provide performance optimized timeout management with automatic cleanup.

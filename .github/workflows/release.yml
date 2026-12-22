@@ -1,0 +1,204 @@
+name: Release
+
+# Builds, tests, packs, and publishes all three @cascadiacollections/* packages
+# to GitHub Packages and attaches the tarballs + SHA256SUMS.txt to a GitHub
+# Release (plus workflow artifacts). npmjs.org publishing is intentionally
+# deferred for now.
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing git tag to release (e.g. v1.1.0); defaults to current ref'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build, Test, and Pack Release Artifacts
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.resolve-version.outputs.tag }}
+      version: ${{ steps.resolve-version.outputs.version }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Git config user
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Verify release tag matches package versions
+        id: resolve-version
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -eu
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ -n "$INPUT_TAG" ]; then
+            TAG="$INPUT_TAG"
+          elif [ "$REF_TYPE" = "tag" ]; then
+            TAG="$REF_NAME"
+          else
+            PKG_VER="$(node -p "require('./packages/fluentui-compat/package.json').version")"
+            TAG="v${PKG_VER}"
+          fi
+
+          if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "Invalid release tag format: $TAG (expected vX.Y.Z)"
+            exit 1
+          fi
+
+          EXPECTED_VERSION="${TAG#v}"
+          for pkg in packages/fluentui-compat/package.json packages/fluentui-compat-webpack-plugin/package.json packages/eslint-plugin-fluentui-compat/package.json; do
+            ACTUAL_VERSION="$(node -p "require('./${pkg}').version")"
+            if [ "$ACTUAL_VERSION" != "$EXPECTED_VERSION" ]; then
+              echo "Version mismatch in ${pkg}: expected ${EXPECTED_VERSION} (from ${TAG}), found ${ACTUAL_VERSION}"
+              exit 1
+            fi
+          done
+
+          echo "Verified tag=${TAG} matches all 3 package versions (${EXPECTED_VERSION})"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${EXPECTED_VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Setup pnpm cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: common/temp/pnpm-store
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('common/config/rush/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-
+
+      - name: Rush Install
+        run: node common/scripts/install-run-rush.js install
+
+      - name: Check formatting
+        run: node common/scripts/install-run-rush.js format:check
+
+      - name: Rush rebuild
+        run: node common/scripts/install-run-rush.js rebuild --verbose
+
+      - name: Run tests
+        run: |
+          set -eu
+          (cd packages/fluentui-compat && npm test)
+          (cd packages/fluentui-compat-webpack-plugin && npm test)
+          (cd packages/eslint-plugin-fluentui-compat && npm test)
+
+      - name: Build documentation site
+        env:
+          SITE_URL: https://fluentui-compat.cascadiacollections.com/
+          BASE_PATH: /
+        run: |
+          set -eu
+          node site/build.mjs
+          for f in index.html api/index.html guides/index.html blog/index.html 404.html _headers robots.txt sitemap.xml; do
+            test -s "site/dist/$f" || { echo "missing site/dist/$f"; exit 1; }
+          done
+
+      - name: Pack release tarballs and checksums
+        run: |
+          set -eu
+          rm -rf release-artifacts
+          mkdir -p release-artifacts
+          for dir in packages/fluentui-compat packages/fluentui-compat-webpack-plugin packages/eslint-plugin-fluentui-compat; do
+            (cd "$dir" && npm pack --pack-destination ../../release-artifacts)
+          done
+          (cd release-artifacts && sha256sum *.tgz > SHA256SUMS.txt)
+          cat release-artifacts/SHA256SUMS.txt
+
+      - name: Upload release tarballs artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-tarballs
+          path: release-artifacts/
+          if-no-files-found: error
+
+  publish:
+    name: Publish to GitHub Packages and GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - name: Setup Node.js for GitHub Packages
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@cascadiacollections'
+
+      - name: Download release tarballs artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-tarballs
+          path: release-artifacts
+
+      - name: Verify tarball checksums
+        run: |
+          set -eu
+          (cd release-artifacts && sha256sum -c SHA256SUMS.txt)
+
+      - name: Publish packages to GitHub Packages
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          set -eu
+          for name in fluentui-compat fluentui-compat-webpack-plugin eslint-plugin-fluentui-compat; do
+            pkg="@cascadiacollections/${name}"
+            tgz="release-artifacts/cascadiacollections-${name}-${RELEASE_VERSION}.tgz"
+            test -s "$tgz" || { echo "Missing tarball: $tgz"; exit 1; }
+            if npm view "${pkg}@${RELEASE_VERSION}" version --registry https://npm.pkg.github.com >/dev/null 2>&1; then
+              echo "Skipping ${pkg}@${RELEASE_VERSION} (already published on GitHub Packages)"
+            else
+              echo "Publishing ${pkg}@${RELEASE_VERSION} to GitHub Packages..."
+              npm publish "$tgz" --registry https://npm.pkg.github.com
+            fi
+          done
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ needs.build.outputs.tag }}
+        run: |
+          set -eu
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "Release ${RELEASE_TAG} already exists; uploading assets with --clobber..."
+            gh release upload "$RELEASE_TAG" release-artifacts/*.tgz release-artifacts/SHA256SUMS.txt --clobber
+          else
+            gh release create "$RELEASE_TAG" \
+              release-artifacts/*.tgz \
+              release-artifacts/SHA256SUMS.txt \
+              --title "$RELEASE_TAG" \
+              --generate-notes
+          fi

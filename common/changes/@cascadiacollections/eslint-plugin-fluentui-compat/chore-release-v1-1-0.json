@@ -2,7 +2,7 @@
   "changes": [
     {
       "packageName": "@cascadiacollections/eslint-plugin-fluentui-compat",
-      "comment": "Update homepage metadata and README links to https://fluentui-compat.cascadiacollections.com/.",
+      "comment": "Release v1.1.0 via tag-triggered GitHub Packages and GitHub Release workflow.",
       "type": "none"
     }
   ],

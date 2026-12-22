@@ -25,6 +25,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Git config user
         run: |
@@ -64,12 +65,10 @@ jobs:
 
       - name: Run tests
         run: |
-          cd packages/fluentui-compat
-          npm test
-          cd ../fluentui-compat-webpack-plugin
-          npm test
-          cd ../eslint-plugin-fluentui-compat
-          npm test
+          set -eu
+          (cd packages/fluentui-compat && npm test)
+          (cd packages/fluentui-compat-webpack-plugin && npm test)
+          (cd packages/eslint-plugin-fluentui-compat && npm test)
 
       - name: Build documentation site
         run: |
@@ -79,57 +78,19 @@ jobs:
             test -s "site/dist/$f" || { echo "missing site/dist/$f"; exit 1; }
           done
 
-      - name: Package and test publish
+      - name: Pack all packages
         run: |
-          cd packages/fluentui-compat
-          npm pack
-          npm publish --dry-run
+          set -eu
+          rm -rf release-artifacts
+          mkdir -p release-artifacts
+          for dir in packages/fluentui-compat packages/fluentui-compat-webpack-plugin packages/eslint-plugin-fluentui-compat; do
+            (cd "$dir" && npm pack --pack-destination ../../release-artifacts)
+          done
+          ls -la release-artifacts
 
-      - name: Upload package tarball
+      - name: Upload package tarballs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: success()
         with:
-          name: package-tarball
-          path: packages/fluentui-compat/*.tgz
-
-  publish:
-    name: Publish Packages
-    needs: build
-    runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    environment: production
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          token: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Git config user
-        run: |
-          git config --global user.name "github-actions[bot]"
-          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-      - name: Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-
-      - name: Setup pnpm cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: common/temp/pnpm-store
-          key: ${{ runner.os }}-pnpm-${{ hashFiles('common/config/rush/pnpm-lock.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-pnpm-
-
-      - name: Rush Install
-        run: node common/scripts/install-run-rush.js install
-
-      - name: Rush release
-        run: node common/scripts/install-run-rush.js release
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          name: package-tarballs
+          path: release-artifacts/*.tgz

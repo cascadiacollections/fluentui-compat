@@ -175,7 +175,7 @@ jobs:
           set -eu
           for name in fluentui-compat fluentui-compat-webpack-plugin eslint-plugin-fluentui-compat; do
             pkg="@cascadiacollections/${name}"
-            tgz="release-artifacts/cascadiacollections-${name}-${RELEASE_VERSION}.tgz"
+            tgz="./release-artifacts/cascadiacollections-${name}-${RELEASE_VERSION}.tgz"
             test -s "$tgz" || { echo "Missing tarball: $tgz"; exit 1; }
             if npm view "${pkg}@${RELEASE_VERSION}" version --registry https://npm.pkg.github.com >/dev/null 2>&1; then
               echo "Skipping ${pkg}@${RELEASE_VERSION} (already published on GitHub Packages)"

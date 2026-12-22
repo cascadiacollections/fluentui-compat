@@ -64,29 +64,33 @@ export function highlightCode(code, lang = '') {
   const src = String(code ?? '');
 
   if (normalized === 'bash' || normalized === 'sh' || normalized === 'shell' || normalized === 'zsh') {
+    const tokenRe = /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|--?[a-zA-Z0-9-]+|\b[a-zA-Z0-9_@/-]+\b)/g;
     return src
       .split('\n')
       .map((line) => {
         if (/^\s*#/.test(line)) {
           return `<span class="tok-comment">${escapeHtml(line)}</span>`;
         }
-        return line.replace(
-          /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|--?[a-zA-Z0-9-]+|\b[a-zA-Z0-9_@/-]+\b)/g,
-          (tok, _g1, offset) => {
-            if (tok.startsWith('"') || tok.startsWith("'")) {
-              return `<span class="tok-string">${escapeHtml(tok)}</span>`;
-            }
-            if (tok.startsWith('-')) {
-              return `<span class="tok-flag">${escapeHtml(tok)}</span>`;
-            }
-            if (offset === 0 || /^\s+$/.test(line.slice(0, offset))) {
-              if (BASH_CMDS.has(tok)) {
-                return `<span class="tok-keyword">${escapeHtml(tok)}</span>`;
-              }
-            }
-            return escapeHtml(tok);
+        let out = '';
+        let last = 0;
+        for (const m of line.matchAll(tokenRe)) {
+          out += escapeHtml(line.slice(last, m.index));
+          const tok = m[0];
+          if (tok.startsWith('"') || tok.startsWith("'")) {
+            out += `<span class="tok-string">${escapeHtml(tok)}</span>`;
+          } else if (tok.startsWith('-')) {
+            out += `<span class="tok-flag">${escapeHtml(tok)}</span>`;
+          } else if (
+            (m.index === 0 || /^\s+$/.test(line.slice(0, m.index))) &&
+            BASH_CMDS.has(tok)
+          ) {
+            out += `<span class="tok-keyword">${escapeHtml(tok)}</span>`;
+          } else {
+            out += escapeHtml(tok);
           }
-        );
+          last = m.index + tok.length;
+        }
+        return out + escapeHtml(line.slice(last));
       })
       .join('\n');
   }
@@ -175,11 +179,41 @@ export function renderCodeBlock(code, lang = '', options = {}) {
 </div>`;
 }
 
+function unescapeHtmlEntities(str) {
+  return str
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, '&');
+}
+
+function isSafeHref(href) {
+  const normalized = String(href ?? '').replace(/[\u0000-\u0020]+/g, '');
+  if (!normalized) return false;
+  if (
+    normalized.startsWith('#') ||
+    normalized.startsWith('/') ||
+    normalized.startsWith('./') ||
+    normalized.startsWith('../')
+  ) {
+    return !normalized.startsWith('//');
+  }
+  const schemeMatch = normalized.match(/^([a-zA-Z][a-zA-Z0-9+.-]*):/);
+  if (!schemeMatch) {
+    // Relative path without a scheme
+    return true;
+  }
+  const scheme = schemeMatch[1].toLowerCase();
+  return scheme === 'http' || scheme === 'https' || scheme === 'mailto';
+}
+
 /**
  * Render inline markdown (code spans, links, strong, emphasis).
  */
 export function renderInline(text, options = {}) {
   const codePlaceholders = [];
+  const linkPlaceholders = [];
   let work = String(text ?? '');
 
   // Protect inline code spans first
@@ -192,15 +226,21 @@ export function renderInline(text, options = {}) {
   // Escape raw HTML in remaining prose
   work = escapeHtml(work);
 
-  // Markdown links: [label](href)
+  // Markdown links: [label](href). Protect the opening <a ...> tag with a placeholder
+  // so emphasis regexes below cannot corrupt underscores or asterisks inside URLs.
   work = work.replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)/g, (_m, label, rawHref) => {
-    let href = rawHref.replace(/&amp;/g, '&');
+    let href = unescapeHtmlEntities(rawHref);
     if (options.rewriteLink) {
       href = options.rewriteLink(href);
     }
+    if (!isSafeHref(href)) {
+      return label;
+    }
     const isExternal = /^https?:\/\//i.test(href);
     const attrs = isExternal ? ' target="_blank" rel="noopener noreferrer"' : '';
-    return `<a href="${escapeHtml(href)}"${attrs}>${label}</a>`;
+    const idx = linkPlaceholders.length;
+    linkPlaceholders.push(`<a href="${escapeHtml(href)}"${attrs}>`);
+    return `\u0000LINK${idx}\u0000${label}</a>`;
   });
 
   // Bold + italic
@@ -209,7 +249,8 @@ export function renderInline(text, options = {}) {
   work = work.replace(/(^|[^\w])\*([^*\n]+)\*(?!\w)/g, '$1<em>$2</em>');
   work = work.replace(/(^|[^\w])_([^_\n]+)_(?!\w)/g, '$1<em>$2</em>');
 
-  // Restore inline code spans
+  // Restore protected link opening tags and inline code spans
+  work = work.replace(/\u0000LINK(\d+)\u0000/g, (_m, idx) => linkPlaceholders[Number(idx)] || '');
   work = work.replace(/\u0000CODE(\d+)\u0000/g, (_m, idx) => codePlaceholders[Number(idx)] || '');
 
   return work;

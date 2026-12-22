@@ -29,6 +29,12 @@ ruleTester.run(
       {
         code: `import { HeartFilled } from '@fluentui/react-icons';`,
       },
+      {
+        code: `import { foo } from 'toString';`,
+      },
+      {
+        code: `import { foo } from 'constructor';`,
+      },
     ],
     invalid: [
       {

@@ -343,6 +343,32 @@ describe('EventGroup', () => {
 
       expect(mockCallback).not.toHaveBeenCalled();
     });
+
+    it('stops invoking remaining listeners when a listener disposes the group', () => {
+      const secondCallback = jest.fn();
+
+      eventGroup.on(element, 'test-event', () => {
+        eventGroup.dispose();
+      });
+      eventGroup.on(element, 'test-event', secondCallback);
+
+      eventGroup.raise('test-event');
+
+      expect(secondCallback).not.toHaveBeenCalled();
+    });
+
+    it('skips listeners removed via off() during raise()', () => {
+      const secondCallback = jest.fn();
+
+      eventGroup.on(element, 'test-event', () => {
+        eventGroup.off(element, 'test-event', secondCallback);
+      });
+      eventGroup.on(element, 'test-event', secondCallback);
+
+      eventGroup.raise('test-event');
+
+      expect(secondCallback).not.toHaveBeenCalled();
+    });
   });
 
   describe('declare() method', () => {

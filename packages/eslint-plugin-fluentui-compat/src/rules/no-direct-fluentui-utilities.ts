@@ -76,22 +76,24 @@ export const noDirectFluentuiUtilities = createRule({
                     source,
                   },
                   fix(fixer) {
-                    // Async is replaced by useAsync, keeping a local alias.
+                    // Value imports of Async are replaced by useAsync, keeping a local alias.
+                    // Type-only Async imports keep Async (a class type, whereas useAsync is a hook).
                     // Other names keep their specifier text.
                     return moveToCompat(
                       fixer,
                       context.getSourceCode(),
                       node,
                       compatImports,
-                      compatImports.map((spec) =>
-                        importedName(spec as TSESTree.ImportSpecifier) ===
-                        'Async'
-                          ? compatSpecifierText(
-                              spec as TSESTree.ImportSpecifier,
-                              'useAsync',
-                            )
-                          : context.getSourceCode().getText(spec),
-                      ),
+                      compatImports.map((spec) => {
+                        const importSpecNode = spec as TSESTree.ImportSpecifier;
+                        const isTypeOnly =
+                          node.importKind === 'type' ||
+                          importSpecNode.importKind === 'type';
+                        return !isTypeOnly &&
+                          importedName(importSpecNode) === 'Async'
+                          ? compatSpecifierText(importSpecNode, 'useAsync')
+                          : context.getSourceCode().getText(spec);
+                      }),
                     );
                   },
                 });

@@ -26,10 +26,14 @@ export const preferUseAsync = createRule({
   create(context) {
     return {
       ImportDeclaration(node) {
-        if (node.source.value === '@fluentui/utilities') {
+        if (
+          node.source.value === '@fluentui/utilities' &&
+          node.importKind !== 'type'
+        ) {
           const asyncImport = node.specifiers.find(
             (spec) =>
               spec.type === 'ImportSpecifier' &&
+              spec.importKind !== 'type' &&
               spec.imported.type === 'Identifier' &&
               spec.imported.name === 'Async',
           );

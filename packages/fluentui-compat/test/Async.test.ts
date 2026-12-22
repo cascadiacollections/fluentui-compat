@@ -79,6 +79,67 @@ describe('Async', () => {
       expect(fn).not.toHaveBeenCalled();
     });
 
+    test('dispose clears pending state on debounced calls and blocks flush', () => {
+      const async = new Async();
+      const fn = jest.fn();
+      const debounced = async.debounce(fn, 50);
+
+      debounced('before-dispose');
+      expect(debounced.pending()).toBe(true);
+
+      async.dispose();
+
+      expect(debounced.pending()).toBe(false);
+      debounced.flush();
+      jest.advanceTimersByTime(100);
+      expect(fn).not.toHaveBeenCalled();
+    });
+
+    test('previously created throttled and leading debounced functions do not run after dispose', () => {
+      const async = new Async();
+      const throttledFn = jest.fn();
+      const debouncedFn = jest.fn();
+      const throttled = async.throttle(throttledFn, 50);
+      const debounced = async.debounce(debouncedFn, 50, { leading: true });
+
+      async.dispose();
+
+      throttled();
+      debounced();
+      jest.advanceTimersByTime(100);
+
+      expect(throttledFn).not.toHaveBeenCalled();
+      expect(debouncedFn).not.toHaveBeenCalled();
+    });
+
+    test('revived instance recovers pending debounce and trailing throttle after dispose', () => {
+      const async = new Async();
+      const debouncedFn = jest.fn();
+      const throttledFn = jest.fn();
+      const debounced = async.debounce(debouncedFn, 50);
+      const throttled = async.throttle(throttledFn, 50, {
+        leading: false,
+        trailing: true,
+      });
+
+      debounced('stale');
+      throttled('stale');
+      async.dispose();
+      (async as any)._revive();
+
+      expect(debounced.pending()).toBe(false);
+      debounced('fresh');
+      throttled('fresh');
+      expect(debounced.pending()).toBe(true);
+      jest.advanceTimersByTime(50);
+
+      expect(debouncedFn).toHaveBeenCalledTimes(1);
+      expect(debouncedFn).toHaveBeenCalledWith('fresh');
+      expect(throttledFn).toHaveBeenCalledTimes(1);
+      expect(throttledFn).toHaveBeenCalledWith('fresh');
+      async.dispose();
+    });
+
     test('a callback can dispose its own instance', () => {
       const async = new Async();
       const later = jest.fn();

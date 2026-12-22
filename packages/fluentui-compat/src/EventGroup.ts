@@ -272,32 +272,50 @@ export class EventGroup {
       return this;
     }
 
-    let objectCallback: any;
-    let eventCallback: EventListener;
-
-    // Handle method binding for parent context
-    if (typeof callback === 'function' && this._parent) {
-      objectCallback = callback;
-      eventCallback = this._callbackWrapper.bind(
-        this,
-        objectCallback,
-      ) as EventListener;
-    } else {
-      eventCallback = callback as EventListener;
-    }
+    const isOnce =
+      typeof options === 'object' && options !== null && !!options.once;
+    const eventKey = this._getEventKey(target, eventName);
 
     // Create event record for tracking
     const eventRecord: IEventRecord = {
       target,
       eventName,
-      callback: eventCallback,
+      callback: callback as EventListener,
       options,
       parent: this._parent,
-      objectCallback,
+      objectCallback: undefined,
     };
 
+    if (isOnce && typeof callback === 'function') {
+      // Untrack on first delivery (DOM or raise()) and detach from the target
+      // so a { once: true } listener never leaks or fires a second time.
+      eventRecord.objectCallback = callback;
+      eventRecord.callback = ((...args: any[]) => {
+        if (this._isDisposed) {
+          return;
+        }
+        const current = this._eventRecords.get(eventKey);
+        if (!current || !current.includes(eventRecord)) {
+          return;
+        }
+        this._removeRecord(eventKey, eventRecord);
+        target.removeEventListener(eventName, eventRecord.callback, options);
+        if (this._parent) {
+          this._callbackWrapper(callback, ...args);
+        } else {
+          callback.apply(target, args);
+        }
+      }) as EventListener;
+    } else if (typeof callback === 'function' && this._parent) {
+      // Handle method binding for parent context
+      eventRecord.objectCallback = callback;
+      eventRecord.callback = this._callbackWrapper.bind(
+        this,
+        callback,
+      ) as EventListener;
+    }
+
     // Get or create array of records for this target/event combination
-    const eventKey = this._getEventKey(target, eventName);
     let records = this._eventRecords.get(eventKey);
 
     if (!records) {
@@ -308,7 +326,7 @@ export class EventGroup {
     records.push(eventRecord);
 
     // Actually attach the event listener
-    target.addEventListener(eventName, eventCallback, options);
+    target.addEventListener(eventName, eventRecord.callback, options);
 
     return this;
   }
@@ -433,6 +451,26 @@ export class EventGroup {
   }
 
   /**
+   * Removes a single event record from tracking, deleting its key when empty.
+   * @internal
+   */
+  private _removeRecord(eventKey: string, record: IEventRecord): void {
+    const records = this._eventRecords.get(eventKey);
+    if (!records) {
+      return;
+    }
+    const index = records.indexOf(record);
+    if (index === -1) {
+      return;
+    }
+    if (records.length === 1) {
+      this._eventRecords.delete(eventKey);
+    } else {
+      records.splice(index, 1);
+    }
+  }
+
+  /**
    * Wrapper function that provides proper 'this' context binding for callbacks.
    *
    * @param callback - The original callback function
@@ -475,20 +513,34 @@ export class EventGroup {
       return this;
     }
 
-    // Process all event records
-    for (const records of this._eventRecords.values()) {
+    // Snapshot matching records before invoking callbacks so listeners added
+    // during raise() are not called re-entrantly, and check live membership
+    // before each call so off() or dispose() inside a listener takes effect.
+    const snapshot: Array<[string, IEventRecord]> = [];
+    for (const [key, records] of this._eventRecords.entries()) {
       for (const record of records) {
         if (record.eventName === eventName) {
-          try {
-            record.callback.call(record.target, eventArgs);
-          } catch (error) {
-            if (isDev()) {
-              console.error(
-                `EventGroup: Error raising event "${eventName}":`,
-                error,
-              );
-            }
-          }
+          snapshot.push([key, record]);
+        }
+      }
+    }
+
+    for (const [key, record] of snapshot) {
+      if (this._isDisposed) {
+        break;
+      }
+      const current = this._eventRecords.get(key);
+      if (!current || !current.includes(record)) {
+        continue;
+      }
+      try {
+        record.callback.call(record.target, eventArgs);
+      } catch (error) {
+        if (isDev()) {
+          console.error(
+            `EventGroup: Error raising event "${eventName}":`,
+            error,
+          );
         }
       }
     }

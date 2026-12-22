@@ -2,7 +2,7 @@
 
 ESLint plugin with autofixable rules to encourage migrating from legacy Fluent UI imports to optimized, React 16–19 compatible APIs in `@cascadiacollections/fluentui-compat`.
 
-📚 **[Full Documentation](https://cascadiacollections.github.io/fluentui-compat/)** · 📦 **[Monorepo Overview](../../README.md)**
+📚 **[Full Documentation](https://fluentui-compat.cascadiacollections.com/)** · 📦 **[Monorepo Overview](../../README.md)**
 
 ---
 

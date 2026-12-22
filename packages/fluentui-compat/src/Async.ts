@@ -199,6 +199,9 @@ export class Async {
   /** Flag indicating whether this instance has been disposed */
   private _isDisposed = false;
 
+  /** Incremented on each dispose so throttle/debounce drop timers cleared by dispose() */
+  private _disposeGeneration = 0;
+
   /** Reference to parent object for callback context binding */
   private _parent: object | null;
 
@@ -251,6 +254,7 @@ export class Async {
     }
 
     this._isDisposed = true;
+    this._disposeGeneration++;
 
     // Clear object references to help garbage collection
     this._parent = null;
@@ -508,6 +512,7 @@ export class Async {
       lastResult: undefined as ReturnType<T>,
       lastArguments: EMPTY_ARRAY as readonly any[],
       pendingTimeoutId: null as number | null,
+      pendingGeneration: this._disposeGeneration,
     };
 
     /**
@@ -517,6 +522,17 @@ export class Async {
      * @returns The result of the last function execution
      */
     const executeThrottledFunction = (isUserCall = false): ReturnType<T> => {
+      if (this._isDisposed) {
+        throttleState.pendingTimeoutId = null;
+        return throttleState.lastResult;
+      }
+      if (
+        throttleState.pendingTimeoutId !== null &&
+        throttleState.pendingGeneration !== this._disposeGeneration
+      ) {
+        throttleState.pendingTimeoutId = null;
+      }
+
       const currentTime = performance.now();
       const timeSinceLastExecution =
         currentTime - throttleState.lastExecutionTime;
@@ -547,10 +563,12 @@ export class Async {
         throttleState.pendingTimeoutId === null &&
         enableTrailingExecution
       ) {
-        throttleState.pendingTimeoutId = this.setTimeout(() => {
-          throttleState.pendingTimeoutId = null;
-          executeThrottledFunction();
-        }, remainingWaitTime);
+        throttleState.pendingTimeoutId =
+          this.setTimeout(() => {
+            throttleState.pendingTimeoutId = null;
+            executeThrottledFunction();
+          }, remainingWaitTime) || null;
+        throttleState.pendingGeneration = this._disposeGeneration;
       }
 
       return throttleState.lastResult;
@@ -610,6 +628,23 @@ export class Async {
       lastResult: undefined as ReturnType<T>,
       lastArguments: EMPTY_ARRAY as readonly any[],
       pendingTimeoutId: null as number | null,
+      pendingGeneration: this._disposeGeneration,
+    };
+
+    /**
+     * Checks if the debounced function has a pending execution.
+     *
+     * @returns true if execution is pending, false otherwise
+     */
+    const isPending = (): boolean => {
+      if (
+        debounceState.pendingTimeoutId !== null &&
+        (this._isDisposed ||
+          debounceState.pendingGeneration !== this._disposeGeneration)
+      ) {
+        debounceState.pendingTimeoutId = null;
+      }
+      return debounceState.pendingTimeoutId !== null;
     };
 
     /**
@@ -644,6 +679,12 @@ export class Async {
      * @returns The result of the last function execution
      */
     const processDebounceCall = (isUserCall = false): ReturnType<T> => {
+      if (this._isDisposed) {
+        debounceState.pendingTimeoutId = null;
+        return debounceState.lastResult;
+      }
+      isPending();
+
       const currentTime = performance.now();
       let shouldExecuteImmediately = false;
 
@@ -700,17 +741,11 @@ export class Async {
             debounceState.pendingTimeoutId = null;
             processDebounceCall();
           }, waitTimeRemaining) || null;
+        debounceState.pendingGeneration = this._disposeGeneration;
       }
 
       return debounceState.lastResult;
     };
-
-    /**
-     * Checks if the debounced function has a pending execution.
-     *
-     * @returns true if execution is pending, false otherwise
-     */
-    const isPending = (): boolean => debounceState.pendingTimeoutId !== null;
 
     /**
      * Cancels any pending execution of the debounced function.
@@ -727,7 +762,7 @@ export class Async {
      * @returns The result of the function execution
      */
     const flushExecution = (): ReturnType<T> => {
-      if (isPending()) {
+      if (!this._isDisposed && isPending()) {
         executeDebounceFunction(performance.now());
       }
       return debounceState.lastResult;

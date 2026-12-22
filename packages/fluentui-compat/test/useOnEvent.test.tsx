@@ -1,12 +1,5 @@
-<<<<<<< HEAD
 import React, { useRef, useState } from 'react';
 import { render, renderHook, fireEvent, screen } from '@testing-library/react';
-||||||| parent of e391d3d (fix(fluentui-compat): track ref.current changes in useOnEvent)
-import { renderHook } from '@testing-library/react';
-=======
-import React from 'react';
-import { render, renderHook } from '@testing-library/react';
->>>>>>> e391d3d (fix(fluentui-compat): track ref.current changes in useOnEvent)
 import { useOnEvent } from '../src/useOnEvent';
 
 describe('useOnEvent', () => {

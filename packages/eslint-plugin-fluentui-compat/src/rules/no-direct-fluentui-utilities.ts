@@ -52,7 +52,7 @@ export const noDirectFluentuiUtilities = createRule({
       ImportDeclaration(node) {
         const source = node.source.value as string;
 
-        if (source in COMPAT_UTILITIES) {
+        if (Object.prototype.hasOwnProperty.call(COMPAT_UTILITIES, source)) {
           const compatUtilities = COMPAT_UTILITIES[source];
 
           const compatImports = node.specifiers.filter(

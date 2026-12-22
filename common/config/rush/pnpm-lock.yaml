@@ -96,14 +96,14 @@ importers:
         specifier: ^7.25.17
         version: 7.30.16(@types/node@26.6.2)
       '@microsoft/api-extractor':
-        specifier: 7.60.2
-        version: 7.60.2(@types/node@26.6.2)
+        specifier: 7.61.0
+        version: 7.61.0(@types/node@26.6.2)
       '@rushstack/heft':
-        specifier: 1.4.0
-        version: 1.4.0(@types/node@26.6.2)
+        specifier: 1.4.1
+        version: 1.4.1(@types/node@26.6.2)
       '@rushstack/heft-typescript-plugin':
-        specifier: 1.3.28
-        version: 1.3.28(@rushstack/heft@1.4.0(@types/node@26.6.2))(@types/node@26.6.2)
+        specifier: 1.3.29
+        version: 1.3.29(@rushstack/heft@1.4.1(@types/node@26.6.2))(@types/node@26.6.2)
       '@testing-library/dom':
         specifier: ^10.4.0
         version: 10.4.2
@@ -180,8 +180,8 @@ importers:
         specifier: ^29.4.6
         version: 29.4.12(@babel/core@7.29.7)(@jest/transform@30.5.2)(@jest/types@30.5.1)(@typescript/typescript6@6.0.2)(babel-jest@30.5.2(@babel/core@7.29.7))(jest-util@30.5.1)(jest@30.5.2(@types/node@26.6.2))
       tsrs:
-        specifier: 7.1.0-rc.1
-        version: 7.1.0-rc.1
+        specifier: 7.1.0-rc.4
+        version: 7.1.0-rc.4
       typescript:
         specifier: npm:@typescript/typescript6@6.0.2
         version: '@typescript/typescript6@6.0.2'
@@ -259,8 +259,8 @@ importers:
         specifier: 29.4.15
         version: 29.4.15(@babel/core@7.29.7)(@jest/transform@30.5.2)(@jest/types@30.5.1)(@typescript/typescript6@6.0.2)(babel-jest@30.5.2(@babel/core@7.29.7))(jest-util@30.5.1)(jest@30.5.2(@types/node@26.6.2))
       tsrs:
-        specifier: 7.1.0-rc.1
-        version: 7.1.0-rc.1
+        specifier: 7.1.0-rc.4
+        version: 7.1.0-rc.4
       typescript:
         specifier: npm:@typescript/typescript6@6.0.2
         version: '@typescript/typescript6@6.0.2'
@@ -1375,12 +1375,12 @@ packages:
     resolution: {integrity: sha512-OVL/dDvHstFJMJb2amgI7S9p9wAVMyrt18R2aSBOP9tVAARWiEJAM3wVsgxXymMOvnvKO/np9X7PeJpNZv3eLg==}
     engines: {node: '>=20.9.0'}
 
-  '@microsoft/api-extractor-model@7.33.17':
-    resolution: {integrity: sha512-wgwh//FGNsKXgJ6SS3587gfJrAOjfqD5nfWCZLtsB7CTTn8E+dynemhPgVoGwqgpGVPRQaXGWeuwBo8WTtcVJw==}
+  '@microsoft/api-extractor-model@7.33.18':
+    resolution: {integrity: sha512-RknFY/CDTV3/bLZCPmX91f/iK4BuB3rZICDxQG6gUM9e6d0Cf8/JQ9GAstiI+y3qhZnugEdXmsJNrZB76HPOcQ==}
     engines: {node: '>=20.9.0'}
 
-  '@microsoft/api-extractor@7.60.2':
-    resolution: {integrity: sha512-owna1VUKWRkaLOuc31tI5f0/KGIGUCRT4Rm1ajboKwDTutyFS+mrl/TCeeQpp6rvw/5gXJBQDHg1Nk5ldC4jsw==}
+  '@microsoft/api-extractor@7.61.0':
+    resolution: {integrity: sha512-WkVdDjKc1jkTBfky89qs5aLQRSbb7qfODNY90p2ltxBGPwLLkpvhc0gAaPd4ACI+Al99DUL9rNDUIVIckkS78w==}
     engines: {node: '>=20.9.0'}
     hasBin: true
 
@@ -1747,18 +1747,18 @@ packages:
     resolution: {integrity: sha512-SEeaJLb3qBNF/OaXnaR1NmmBbFYk1zC0ZH/52fATcRPLFg/p791YrcyFFy44Bo9sLaGuSuLp5Q6axbb/O+v/RA==}
     engines: {node: ^14.18.0 || >=16.0.0}
 
-  '@rushstack/heft-config-file@0.20.19':
-    resolution: {integrity: sha512-W/LN0rLYJpsLUd0g7004QKgt5SjSZmEpXSQIrI2MLmLy9CsSLzNMyEP8A3Iu8oBlsWtW52ZqfI0IgsnQSavdXQ==}
+  '@rushstack/heft-config-file@0.20.20':
+    resolution: {integrity: sha512-SEotdr5sqe3jL/J3CeNqr2j5tjO9rFchZlsDrQwj96QM4FB3BreimIebZmoQa6zPvXkKMB3UgZON/EUj1Kpbyw==}
     engines: {node: '>=20.9.0'}
 
-  '@rushstack/heft-typescript-plugin@1.3.28':
-    resolution: {integrity: sha512-tRW6FLCOJjXqyeVgYjGccKhBdj0EePREbRIsNpr3hpnYMkA136QuHiaCKO6DJLBuq7ZRh7ljiCxGEfll17ckcw==}
+  '@rushstack/heft-typescript-plugin@1.3.29':
+    resolution: {integrity: sha512-6AQQQQc95L462sh0HJrujDcvYztiuc+t6wiEb1Dzs8aj8Sq5ibIyQ7Zq9xWn4bUbPzIZd35D4hrsNW0sJqgjzA==}
     engines: {node: '>=20.9.0'}
     peerDependencies:
-      '@rushstack/heft': 1.4.0
+      '@rushstack/heft': 1.4.1
 
-  '@rushstack/heft@1.4.0':
-    resolution: {integrity: sha512-iwz02hV1STMWKRwYZ74yesnUSIfJFBMUWHDt0R9hOoaaA2xys2yoAEAVH6GZsoVYisI8P8PLKdCRHp0cJ/hsxQ==}
+  '@rushstack/heft@1.4.1':
+    resolution: {integrity: sha512-DeawdH5QUW/dXRK+g9NA3pFzUEpWj+WBiq5geSM9fYU7rkia8k1WjzcIQBruLQvy5fUa8mnoVgiNV3n0lah9zg==}
     engines: {node: '>=20.9.0'}
     hasBin: true
 
@@ -1771,8 +1771,8 @@ packages:
       '@types/node':
         optional: true
 
-  '@rushstack/node-core-library@5.25.3':
-    resolution: {integrity: sha512-23r8C1bX9+YL+EfNZrvlKUYhJpHI6h6tvOTik6It3M44z0q4AomhRLjRLZ9hBxcmidbN5G94O61wC4ZihSWeUw==}
+  '@rushstack/node-core-library@5.25.4':
+    resolution: {integrity: sha512-j0jLPqWoxowzTmtRZZ5oCaAnVALe48UmV2HsEvTdiEews4Ilh5FcM6QId1X3HRMzlZslaNMTy1PCLf2HHBSk9w==}
     engines: {node: '>=20.9.0'}
     peerDependencies:
       '@types/node': '*'
@@ -1780,8 +1780,8 @@ packages:
       '@types/node':
         optional: true
 
-  '@rushstack/operation-graph@0.7.7':
-    resolution: {integrity: sha512-UshKgpq0y+rAKm9jhHLr0UZn6hT/AbTvanNpWSu/QdPjtbRntDKw7TC1sk9ZzcKwA2eGRt2yfO8hxrw9tSvJcA==}
+  '@rushstack/operation-graph@0.7.8':
+    resolution: {integrity: sha512-pva+exEa1f3DYeQC7TnhF0TrhijaquS5jSVuyLyYa9UfCBE7AQZP8nBrzQy2VYGdgTijDL4xx7x2/570vEqGSA==}
     engines: {node: '>=20.9.0'}
     peerDependencies:
       '@types/node': '*'
@@ -1801,8 +1801,8 @@ packages:
     resolution: {integrity: sha512-SHZdzc9b2ptUb5uvRWALtAceD/QKZ4UAnZjcaKviTMPmHBnW14gs7XDocn6sDv2EqgnxxFPFkpV7/I3cUijCbw==}
     engines: {node: '>=20.9.0'}
 
-  '@rushstack/terminal@0.24.5':
-    resolution: {integrity: sha512-AkbHjc48S7g4HkFO2wKHVMuJiZs/KaRI/rjcSpEj7o6SXgRYZrpXDE10NFa8ov/bxm4F5x+A8iqxkAGfEUTuTA==}
+  '@rushstack/terminal@0.24.10':
+    resolution: {integrity: sha512-OXHYAgEK8FM3UTR2bwLlE+0Ki/JRXfblMrMwHxfTDQXsXhaVaebQO94EQZtfgqpIcT4nLfL7IW/YwGfMVVM4KQ==}
     engines: {node: '>=20.9.0'}
     peerDependencies:
       '@types/node': '*'
@@ -1810,8 +1810,8 @@ packages:
       '@types/node':
         optional: true
 
-  '@rushstack/terminal@0.24.9':
-    resolution: {integrity: sha512-CqzfVWhyDoP42gNy70i+YN6uZPyFeRXjE88C2hbpyFZrZrHfpbjF6y4La3e/VoW3hdEIPEn5LAv+3UB1SztcVw==}
+  '@rushstack/terminal@0.24.5':
+    resolution: {integrity: sha512-AkbHjc48S7g4HkFO2wKHVMuJiZs/KaRI/rjcSpEj7o6SXgRYZrpXDE10NFa8ov/bxm4F5x+A8iqxkAGfEUTuTA==}
     engines: {node: '>=20.9.0'}
     peerDependencies:
       '@types/node': '*'
@@ -1823,8 +1823,8 @@ packages:
     resolution: {integrity: sha512-9oUS23ebDfbl8ED6CANdQ3qqBc/xhrQvzhQAv61oN391FvNRww6RzdUbo97NEXaMm7lNEQsTjdE3zqtgiMv/eQ==}
     engines: {node: '>=20.9.0'}
 
-  '@rushstack/ts-command-line@5.3.19':
-    resolution: {integrity: sha512-qPniAxmwWkdxC814p3hDA8yn10z0Oi2IDKC66VzYP/4a+YWu4cSs/+1MUdzb+fgvpoK9LLdugqSahxSQpwVY2w==}
+  '@rushstack/ts-command-line@5.3.20':
+    resolution: {integrity: sha512-hUnKANoseowG3nbyzi8nZx7L46T8bMZj0BLbbzEHUDwDrIsUHDXN2r7SwMODvh/52oHE0R0zr49MGfmpyxdgSg==}
     engines: {node: '>=20.9.0'}
 
   '@sinclair/typebox@0.34.52':
@@ -1874,8 +1874,20 @@ packages:
     cpu: [arm64]
     os: [darwin]
 
+  '@tsrs/darwin-arm64@7.1.0-rc.4':
+    resolution: {integrity: sha512-lURTnUpShqa6uD23hEal3+IrQDLQ9D/0x2VI0k1lMremoIeDlN1Blu2KANz3uuHeanRgvtBMgwge5xHZz38nJA==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm64]
+    os: [darwin]
+
   '@tsrs/darwin-x64@7.1.0-rc.1':
     resolution: {integrity: sha512-ysQ1Ovn140HiGwncBEbIpFcvQMGUBwx+uo+mKs2jHclW1Jo1lZTx86MRY6I6YEFmsaLziMsWps4yB+kN/Msayw==}
+    engines: {node: '>=16.20.0'}
+    cpu: [x64]
+    os: [darwin]
+
+  '@tsrs/darwin-x64@7.1.0-rc.4':
+    resolution: {integrity: sha512-puQdLK/GrgeUgndWlwBCTvDapSoLg5I1bK58b6l/6Y6W8B7X9rlbzR/T2A4V3NlgKf1Yl1AC/nMn9191w18Ysw==}
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [darwin]
@@ -1886,8 +1898,20 @@ packages:
     cpu: [arm64]
     os: [linux]
 
+  '@tsrs/linux-arm64-gnu@7.1.0-rc.4':
+    resolution: {integrity: sha512-fsO8XCuw7vhlem30YmRRWN/su6a4ExIS4yo1XfXzRYIsLf1xjgoowW8Z9fwyn1eDaoHhp0Gf8MJO2Z4Qo8uQ4A==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm64]
+    os: [linux]
+
   '@tsrs/linux-arm64-musl@7.1.0-rc.1':
     resolution: {integrity: sha512-DtI6gDqzBqhE5DgF1I7R1mzf4PH7mMbITs/sNrEFr+BrEjNYl6T2K+mBb+C6SfakCOlh0s6GeAW2L+1E69jjjg==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm64]
+    os: [linux]
+
+  '@tsrs/linux-arm64-musl@7.1.0-rc.4':
+    resolution: {integrity: sha512-3Taho+mJlEaumlPb5iphxHzimVSHyOYvNMPddPqPFprRdvc+t8pWg+pKF61bPX0sAM7zZ2utTLN1EWatnfyfpQ==}
     engines: {node: '>=16.20.0'}
     cpu: [arm64]
     os: [linux]
@@ -1898,8 +1922,20 @@ packages:
     cpu: [x64]
     os: [linux]
 
+  '@tsrs/linux-x64-gnu@7.1.0-rc.4':
+    resolution: {integrity: sha512-zhT4y88aiGjwR8uKEyHX59MvjedMwnFUHrjN+tpvb5FhU2x/pDeZMbX7is2eDR/M4rKCruDpb5ldq/xlXzUUMw==}
+    engines: {node: '>=16.20.0'}
+    cpu: [x64]
+    os: [linux]
+
   '@tsrs/linux-x64-musl@7.1.0-rc.1':
     resolution: {integrity: sha512-q/bo8MvfB63RXHeE/T9S8Q+5vwIpoupeUmIZnx7nzDm7M0Z+IsFfehxVq6cF9/FvHi+YIdooZXodnmOjPegw+w==}
+    engines: {node: '>=16.20.0'}
+    cpu: [x64]
+    os: [linux]
+
+  '@tsrs/linux-x64-musl@7.1.0-rc.4':
+    resolution: {integrity: sha512-h7w7tUA9xQRw7swL0fJoGcl9G5Ys7ZCUSUqg69uRSyNRmiQ6RS+gPDiGM66xG1FztoiHxFLwaWida1+bs9gbEQ==}
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [linux]
@@ -1910,8 +1946,20 @@ packages:
     cpu: [arm64]
     os: [win32]
 
+  '@tsrs/win32-arm64@7.1.0-rc.4':
+    resolution: {integrity: sha512-NAnnhiPTGvC6G/CKojbysfQxYQLVW9FgBuZgSfM98ZPVy0IOO6Tjl/lltY9JfOiQl0nHMlUxJ/fC3Coh4ORl8A==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm64]
+    os: [win32]
+
   '@tsrs/win32-x64@7.1.0-rc.1':
     resolution: {integrity: sha512-HuiELWrMuOq+sIaRhmhu3va70rLGbqwfO51qsuUyHeBBROmygtM/SpOA4APxSFgKC1Z5kVp9gPkpiEZ97hqKzw==}
+    engines: {node: '>=16.20.0'}
+    cpu: [x64]
+    os: [win32]
+
+  '@tsrs/win32-x64@7.1.0-rc.4':
+    resolution: {integrity: sha512-TcazP783qpNvNZYO2Ps7tkC1KpoqabzQ3dYqZR6ywXVpRDoNA9HwJjvVN1jmEW64TmrTApGZcbRzGBMI/wPXhA==}
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [win32]
@@ -3933,6 +3981,11 @@ packages:
     engines: {node: '>=16.20.0'}
     hasBin: true
 
+  tsrs@7.1.0-rc.4:
+    resolution: {integrity: sha512-cYdi6Igv2A1dlXwXtmPwMqj9Ndx/4s7QSujUkomrqyDRJSR5twcFnrC9d+ijsEkeXJbvGN7gMGDE9Yt1gs9K5A==}
+    engines: {node: '>=16.20.0'}
+    hasBin: true
+
   type-check@0.4.0:
     resolution: {integrity: sha512-XleUoc9uwGXqjWwXaUTZAmzMcFZ5858QA2vvx1Ur5xIcixXIP+8LnFDgRplU30us6teqdlskFfu+ae4K79Ooew==}
     engines: {node: '>= 0.8.0'}
@@ -5912,23 +5965,23 @@ snapshots:
     transitivePeerDependencies:
       - '@types/node'
 
-  '@microsoft/api-extractor-model@7.33.17(@types/node@26.6.2)':
+  '@microsoft/api-extractor-model@7.33.18(@types/node@26.6.2)':
     dependencies:
       '@microsoft/tsdoc': 0.17.0
       '@microsoft/tsdoc-config': 0.18.2
-      '@rushstack/node-core-library': 5.25.3(@types/node@26.6.2)
+      '@rushstack/node-core-library': 5.25.4(@types/node@26.6.2)
     transitivePeerDependencies:
       - '@types/node'
 
-  '@microsoft/api-extractor@7.60.2(@types/node@26.6.2)':
+  '@microsoft/api-extractor@7.61.0(@types/node@26.6.2)':
     dependencies:
-      '@microsoft/api-extractor-model': 7.33.17(@types/node@26.6.2)
+      '@microsoft/api-extractor-model': 7.33.18(@types/node@26.6.2)
       '@microsoft/tsdoc': 0.17.0
       '@microsoft/tsdoc-config': 0.18.2
-      '@rushstack/node-core-library': 5.25.3(@types/node@26.6.2)
+      '@rushstack/node-core-library': 5.25.4(@types/node@26.6.2)
       '@rushstack/rig-package': 0.7.4
-      '@rushstack/terminal': 0.24.9(@types/node@26.6.2)
-      '@rushstack/ts-command-line': 5.3.19(@types/node@26.6.2)
+      '@rushstack/terminal': 0.24.10(@types/node@26.6.2)
+      '@rushstack/ts-command-line': 5.3.20(@types/node@26.6.2)
       diff: 8.0.4
       minimatch: 11.0.11
       resolve: 1.22.12
@@ -6156,34 +6209,34 @@ snapshots:
 
   '@pkgr/core@0.3.6': {}
 
-  '@rushstack/heft-config-file@0.20.19(@types/node@26.6.2)':
+  '@rushstack/heft-config-file@0.20.20(@types/node@26.6.2)':
     dependencies:
-      '@rushstack/node-core-library': 5.25.3(@types/node@26.6.2)
+      '@rushstack/node-core-library': 5.25.4(@types/node@26.6.2)
       '@rushstack/rig-package': 0.7.4
-      '@rushstack/terminal': 0.24.9(@types/node@26.6.2)
+      '@rushstack/terminal': 0.24.10(@types/node@26.6.2)
       jsonpath-plus: 10.3.0
     transitivePeerDependencies:
       - '@types/node'
 
-  '@rushstack/heft-typescript-plugin@1.3.28(@rushstack/heft@1.4.0(@types/node@26.6.2))(@types/node@26.6.2)':
+  '@rushstack/heft-typescript-plugin@1.3.29(@rushstack/heft@1.4.1(@types/node@26.6.2))(@types/node@26.6.2)':
     dependencies:
-      '@rushstack/heft': 1.4.0(@types/node@26.6.2)
-      '@rushstack/heft-config-file': 0.20.19(@types/node@26.6.2)
-      '@rushstack/node-core-library': 5.25.3(@types/node@26.6.2)
+      '@rushstack/heft': 1.4.1(@types/node@26.6.2)
+      '@rushstack/heft-config-file': 0.20.20(@types/node@26.6.2)
+      '@rushstack/node-core-library': 5.25.4(@types/node@26.6.2)
       '@types/tapable': 1.0.6
       semver: 7.8.6
       tapable: 1.1.3
     transitivePeerDependencies:
       - '@types/node'
 
-  '@rushstack/heft@1.4.0(@types/node@26.6.2)':
+  '@rushstack/heft@1.4.1(@types/node@26.6.2)':
     dependencies:
-      '@rushstack/heft-config-file': 0.20.19(@types/node@26.6.2)
-      '@rushstack/node-core-library': 5.25.3(@types/node@26.6.2)
-      '@rushstack/operation-graph': 0.7.7(@types/node@26.6.2)
+      '@rushstack/heft-config-file': 0.20.20(@types/node@26.6.2)
+      '@rushstack/node-core-library': 5.25.4(@types/node@26.6.2)
+      '@rushstack/operation-graph': 0.7.8(@types/node@26.6.2)
       '@rushstack/rig-package': 0.7.4
-      '@rushstack/terminal': 0.24.9(@types/node@26.6.2)
-      '@rushstack/ts-command-line': 5.3.19(@types/node@26.6.2)
+      '@rushstack/terminal': 0.24.10(@types/node@26.6.2)
+      '@rushstack/ts-command-line': 5.3.20(@types/node@26.6.2)
       '@types/tapable': 1.0.6
       fast-glob: 3.3.3
       git-repo-info: 2.1.1
@@ -6206,7 +6259,7 @@ snapshots:
     optionalDependencies:
       '@types/node': 26.6.2
 
-  '@rushstack/node-core-library@5.25.3(@types/node@26.6.2)':
+  '@rushstack/node-core-library@5.25.4(@types/node@26.6.2)':
     dependencies:
       ajv: 8.20.0
       ajv-draft-04: 1.0.0(ajv@8.20.0)
@@ -6219,10 +6272,10 @@ snapshots:
     optionalDependencies:
       '@types/node': 26.6.2
 
-  '@rushstack/operation-graph@0.7.7(@types/node@26.6.2)':
+  '@rushstack/operation-graph@0.7.8(@types/node@26.6.2)':
     dependencies:
-      '@rushstack/node-core-library': 5.25.3(@types/node@26.6.2)
-      '@rushstack/terminal': 0.24.9(@types/node@26.6.2)
+      '@rushstack/node-core-library': 5.25.4(@types/node@26.6.2)
+      '@rushstack/terminal': 0.24.10(@types/node@26.6.2)
     optionalDependencies:
       '@types/node': 26.6.2
 
@@ -6235,17 +6288,17 @@ snapshots:
       jju: 1.4.0
       resolve: 1.22.12
 
-  '@rushstack/terminal@0.24.5(@types/node@26.6.2)':
+  '@rushstack/terminal@0.24.10(@types/node@26.6.2)':
     dependencies:
-      '@rushstack/node-core-library': 5.24.2(@types/node@26.6.2)
+      '@rushstack/node-core-library': 5.25.4(@types/node@26.6.2)
       '@rushstack/problem-matcher': 0.2.1(@types/node@26.6.2)
       supports-color: 8.1.1
     optionalDependencies:
       '@types/node': 26.6.2
 
-  '@rushstack/terminal@0.24.9(@types/node@26.6.2)':
+  '@rushstack/terminal@0.24.5(@types/node@26.6.2)':
     dependencies:
-      '@rushstack/node-core-library': 5.25.3(@types/node@26.6.2)
+      '@rushstack/node-core-library': 5.24.2(@types/node@26.6.2)
       '@rushstack/problem-matcher': 0.2.1(@types/node@26.6.2)
       supports-color: 8.1.1
     optionalDependencies:
@@ -6260,9 +6313,9 @@ snapshots:
     transitivePeerDependencies:
       - '@types/node'
 
-  '@rushstack/ts-command-line@5.3.19(@types/node@26.6.2)':
+  '@rushstack/ts-command-line@5.3.20(@types/node@26.6.2)':
     dependencies:
-      '@rushstack/terminal': 0.24.9(@types/node@26.6.2)
+      '@rushstack/terminal': 0.24.10(@types/node@26.6.2)
       '@types/argparse': 1.0.38
       argparse: 1.0.10
       string-argv: 0.3.2
@@ -6317,25 +6370,49 @@ snapshots:
   '@tsrs/darwin-arm64@7.1.0-rc.1':
     optional: true
 
+  '@tsrs/darwin-arm64@7.1.0-rc.4':
+    optional: true
+
   '@tsrs/darwin-x64@7.1.0-rc.1':
+    optional: true
+
+  '@tsrs/darwin-x64@7.1.0-rc.4':
     optional: true
 
   '@tsrs/linux-arm64-gnu@7.1.0-rc.1':
     optional: true
 
+  '@tsrs/linux-arm64-gnu@7.1.0-rc.4':
+    optional: true
+
   '@tsrs/linux-arm64-musl@7.1.0-rc.1':
+    optional: true
+
+  '@tsrs/linux-arm64-musl@7.1.0-rc.4':
     optional: true
 
   '@tsrs/linux-x64-gnu@7.1.0-rc.1':
     optional: true
 
+  '@tsrs/linux-x64-gnu@7.1.0-rc.4':
+    optional: true
+
   '@tsrs/linux-x64-musl@7.1.0-rc.1':
+    optional: true
+
+  '@tsrs/linux-x64-musl@7.1.0-rc.4':
     optional: true
 
   '@tsrs/win32-arm64@7.1.0-rc.1':
     optional: true
 
+  '@tsrs/win32-arm64@7.1.0-rc.4':
+    optional: true
+
   '@tsrs/win32-x64@7.1.0-rc.1':
+    optional: true
+
+  '@tsrs/win32-x64@7.1.0-rc.4':
     optional: true
 
   '@tybys/wasm-util@0.10.4':
@@ -8561,6 +8638,17 @@ snapshots:
       '@tsrs/linux-x64-musl': 7.1.0-rc.1
       '@tsrs/win32-arm64': 7.1.0-rc.1
       '@tsrs/win32-x64': 7.1.0-rc.1
+
+  tsrs@7.1.0-rc.4:
+    optionalDependencies:
+      '@tsrs/darwin-arm64': 7.1.0-rc.4
+      '@tsrs/darwin-x64': 7.1.0-rc.4
+      '@tsrs/linux-arm64-gnu': 7.1.0-rc.4
+      '@tsrs/linux-arm64-musl': 7.1.0-rc.4
+      '@tsrs/linux-x64-gnu': 7.1.0-rc.4
+      '@tsrs/linux-x64-musl': 7.1.0-rc.4
+      '@tsrs/win32-arm64': 7.1.0-rc.4
+      '@tsrs/win32-x64': 7.1.0-rc.4
 
   type-check@0.4.0:
     dependencies:

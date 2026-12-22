@@ -1,3 +1,4 @@
+import * as React from 'react';
 import type { RefObject } from 'react';
 import { useEventCallback } from './useEventCallback';
 import { useIsomorphicLayoutEffect } from './useIsomorphicLayoutEffect';
@@ -192,22 +193,81 @@ export function useOnEvent(
   const once = isOptionsObject ? options.once : undefined;
   const signal = isOptionsObject ? options.signal : undefined;
 
-  // Use layout effect for synchronous attachment
+  const attachedRef = React.useRef<{
+    element: EventTarget;
+    eventName: string;
+    handler: EventListener;
+    listenerOptions: boolean | AddEventListenerOptions | undefined;
+    isOptionsObject: boolean;
+    capture: boolean | undefined;
+    passive: boolean | undefined;
+    once: boolean | undefined;
+    signal: AbortSignal | undefined;
+  } | null>(null);
+
+  // Clean up on unmount (and StrictMode simulated unmount). Declared before
+  // the sync effect so a StrictMode remount clears before re-attaching.
+  useIsomorphicLayoutEffect(() => {
+    return () => {
+      const current = attachedRef.current;
+      if (current) {
+        current.element.removeEventListener(
+          current.eventName,
+          current.handler,
+          current.listenerOptions,
+        );
+        attachedRef.current = null;
+      }
+    };
+  }, []);
+
+  // Sync after commit (once React has updated ref.current) so a RefObject
+  // target that mounts later, unmounts, or swaps elements updates its listener
+  // even though the ref object identity does not change.
   useIsomorphicLayoutEffect(() => {
     // Skip in SSR
     if (typeof window === 'undefined') {
-      return undefined;
+      return;
     }
 
     // Like @fluentui/react-hooks, accept a ref object and use its element.
     // Check for an event target first: `window` can have a `current` global.
-    const element = !target
+    const resolved = !target
       ? null
       : _isEventTarget(target)
         ? target
         : target.current;
-    if (!element || typeof element.addEventListener !== 'function') {
-      return undefined;
+    const element =
+      resolved && typeof resolved.addEventListener === 'function'
+        ? resolved
+        : null;
+
+    const current = attachedRef.current;
+    if (
+      current &&
+      current.element === element &&
+      current.eventName === eventName &&
+      current.handler === stableHandler &&
+      current.isOptionsObject === isOptionsObject &&
+      current.capture === capture &&
+      current.passive === passive &&
+      current.once === once &&
+      current.signal === signal
+    ) {
+      return;
+    }
+
+    if (current) {
+      current.element.removeEventListener(
+        current.eventName,
+        current.handler,
+        current.listenerOptions,
+      );
+      attachedRef.current = null;
+    }
+
+    if (!element) {
+      return;
     }
 
     const listenerOptions = isOptionsObject
@@ -216,21 +276,18 @@ export function useOnEvent(
 
     // Add the event listener
     element.addEventListener(eventName, stableHandler, listenerOptions);
-
-    // Cleanup function - remove listener on unmount or dependency change
-    return () => {
-      element.removeEventListener(eventName, stableHandler, listenerOptions);
+    attachedRef.current = {
+      element,
+      eventName,
+      handler: stableHandler,
+      listenerOptions,
+      isOptionsObject,
+      capture,
+      passive,
+      once,
+      signal,
     };
-  }, [
-    target,
-    eventName,
-    stableHandler,
-    isOptionsObject,
-    capture,
-    passive,
-    once,
-    signal,
-  ]);
+  });
 }
 
 function _isEventTarget(

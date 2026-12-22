@@ -238,7 +238,7 @@ function extractBalanced(source, startIdx, openChar, closeChar) {
     if (ch === '`') { inTemplate = true; continue; }
 
     if (ch === openChar) depth++;
-    else if (ch === closeChar) {
+    else if (ch === closeChar && !(openChar === '<' && source[i - 1] === '=')) {
       depth--;
       if (depth === 0) return { text: source.slice(startIdx, i + 1), end: i + 1 };
     }
@@ -261,13 +261,191 @@ function normalizeSignature(sig) {
 }
 
 /**
+ * Find the first top-level `;` at or after `startIdx`, ignoring strings, comments,
+ * and nested delimiters.
+ */
+function findTopLevelSemicolon(source, startIdx) {
+  let depthParen = 0;
+  let depthBrace = 0;
+  let depthBracket = 0;
+  let depthAngle = 0;
+  let inSingle = false;
+  let inDouble = false;
+  let inTemplate = false;
+  let inLineComment = false;
+  let inBlockComment = false;
+
+  for (let i = startIdx; i < source.length; i++) {
+    const ch = source[i];
+    const next = source[i + 1];
+
+    if (inLineComment) {
+      if (ch === '\n') inLineComment = false;
+      continue;
+    }
+    if (inBlockComment) {
+      if (ch === '*' && next === '/') {
+        inBlockComment = false;
+        i++;
+      }
+      continue;
+    }
+    if (inSingle) {
+      if (ch === '\\') { i++; continue; }
+      if (ch === "'") inSingle = false;
+      continue;
+    }
+    if (inDouble) {
+      if (ch === '\\') { i++; continue; }
+      if (ch === '"') inDouble = false;
+      continue;
+    }
+    if (inTemplate) {
+      if (ch === '\\') { i++; continue; }
+      if (ch === '`') inTemplate = false;
+      continue;
+    }
+
+    if (ch === '/' && next === '/') { inLineComment = true; i++; continue; }
+    if (ch === '/' && next === '*') { inBlockComment = true; i++; continue; }
+    if (ch === "'") { inSingle = true; continue; }
+    if (ch === '"') { inDouble = true; continue; }
+    if (ch === '`') { inTemplate = true; continue; }
+
+    if (ch === '(') depthParen++;
+    else if (ch === ')') depthParen = Math.max(0, depthParen - 1);
+    else if (ch === '{') depthBrace++;
+    else if (ch === '}') depthBrace = Math.max(0, depthBrace - 1);
+    else if (ch === '[') depthBracket++;
+    else if (ch === ']') depthBracket = Math.max(0, depthBracket - 1);
+    else if (ch === '<') depthAngle++;
+    else if (ch === '>' && source[i - 1] !== '=') depthAngle = Math.max(0, depthAngle - 1);
+    else if (
+      ch === ';' &&
+      depthParen === 0 &&
+      depthBrace === 0 &&
+      depthBracket === 0 &&
+      depthAngle === 0
+    ) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+/**
+ * Extract an optional `: ReturnType` annotation immediately following `)` up to the
+ * top-level body `{` or declaration `;`.
+ */
+function extractReturnType(rest) {
+  const colonMatch = rest.match(/^\s*:\s*/);
+  if (!colonMatch) {
+    const trimmed = rest.trimStart();
+    return {
+      text: '',
+      terminator: trimmed[0] || '',
+    };
+  }
+
+  let rIdx = colonMatch[0].length;
+  let depthParen = 0;
+  let depthAngle = 0;
+  let depthBrace = 0;
+  let depthBracket = 0;
+  let inSingle = false;
+  let inDouble = false;
+  let inTemplate = false;
+  let inLineComment = false;
+  let inBlockComment = false;
+
+  while (rIdx < rest.length) {
+    const ch = rest[rIdx];
+    const next = rest[rIdx + 1];
+
+    if (inLineComment) {
+      if (ch === '\n') inLineComment = false;
+      rIdx++;
+      continue;
+    }
+    if (inBlockComment) {
+      if (ch === '*' && next === '/') {
+        inBlockComment = false;
+        rIdx += 2;
+        continue;
+      }
+      rIdx++;
+      continue;
+    }
+    if (inSingle) {
+      if (ch === '\\') { rIdx += 2; continue; }
+      if (ch === "'") inSingle = false;
+      rIdx++;
+      continue;
+    }
+    if (inDouble) {
+      if (ch === '\\') { rIdx += 2; continue; }
+      if (ch === '"') inDouble = false;
+      rIdx++;
+      continue;
+    }
+    if (inTemplate) {
+      if (ch === '\\') { rIdx += 2; continue; }
+      if (ch === '`') inTemplate = false;
+      rIdx++;
+      continue;
+    }
+
+    if (ch === '/' && next === '/') { inLineComment = true; rIdx += 2; continue; }
+    if (ch === '/' && next === '*') { inBlockComment = true; rIdx += 2; continue; }
+    if (ch === "'") { inSingle = true; rIdx++; continue; }
+    if (ch === '"') { inDouble = true; rIdx++; continue; }
+    if (ch === '`') { inTemplate = true; rIdx++; continue; }
+
+    if (ch === '(') depthParen++;
+    else if (ch === ')') depthParen = Math.max(0, depthParen - 1);
+    else if (ch === '[') depthBracket++;
+    else if (ch === ']') depthBracket = Math.max(0, depthBracket - 1);
+    else if (ch === '<') depthAngle++;
+    else if (ch === '>' && rest[rIdx - 1] !== '=') depthAngle = Math.max(0, depthAngle - 1);
+    else if (ch === '{') {
+      if (depthParen === 0 && depthAngle === 0 && depthBrace === 0 && depthBracket === 0) {
+        const before = rest.slice(colonMatch[0].length, rIdx).trimEnd();
+        const startsObjectType =
+          before === '' ||
+          before.endsWith('|') ||
+          before.endsWith('&') ||
+          before.endsWith('=>');
+        if (!startsObjectType) break;
+      }
+      depthBrace++;
+    } else if (ch === '}') {
+      depthBrace = Math.max(0, depthBrace - 1);
+    } else if (
+      ch === ';' &&
+      depthParen === 0 &&
+      depthAngle === 0 &&
+      depthBrace === 0 &&
+      depthBracket === 0
+    ) {
+      break;
+    }
+    rIdx++;
+  }
+
+  return {
+    text: rest.slice(colonMatch[0].length, rIdx).trim(),
+    terminator: rest[rIdx] || '',
+  };
+}
+
+/**
  * Extract public methods from a class body.
  */
 function extractClassMethods(classBody) {
   const methods = [];
   const inner = classBody.slice(1, -1);
   // Match public class methods (skip private/protected/_internal)
-  const methodRe = /(?:^|\n)[ \t]*(?:public\s+)?([a-zA-Z][a-zA-Z0-9_]*)\s*(<[^>{]*>)?\s*\(/g;
+  const methodRe = /(?:^|\n)[ \t]*(?:public\s+)?([a-zA-Z][a-zA-Z0-9_]*)\s*(?=[<(])/g;
   const skip = new Set(['if', 'for', 'while', 'switch', 'catch', 'return', 'new', 'typeof', 'super']);
 
   for (const m of inner.matchAll(methodRe)) {
@@ -282,12 +460,21 @@ function extractClassMethods(classBody) {
     const indent = prefix.match(/^[ \t]*/)?.[0]?.length ?? 0;
     if (indent > 4) continue;
 
-    const parenIdx = m.index + m[0].length - 1;
-    const params = extractBalanced(inner, parenIdx, '(', ')');
-    const afterParen = inner.slice(params.end);
-    const retMatch = afterParen.match(/^\s*:\s*([^;{\n]+)/);
-    const retType = retMatch ? retMatch[1].trim() : '';
-    const generics = m[2] ? m[2].trim() : '';
+    let idx = m.index + m[0].length;
+    let generics = '';
+    if (inner[idx] === '<') {
+      const g = extractBalanced(inner, idx, '<', '>');
+      generics = g.text;
+      idx = g.end;
+      while (idx < inner.length && /\s/.test(inner[idx])) idx++;
+    }
+    if (inner[idx] !== '(') continue;
+
+    const params = extractBalanced(inner, idx, '(', ')');
+    const ret = extractReturnType(inner.slice(params.end));
+    if (ret.terminator !== '{' && ret.terminator !== ';') continue;
+
+    const retType = ret.text;
     const sig = normalizeSignature(
       `${name}${generics}${params.text}${retType ? `: ${retType}` : ''}`
     );
@@ -348,33 +535,9 @@ function extractSymbolFromFile(filePath, exportName, isTypeExport) {
         idx = p.end;
       }
       // Return type up to `;` or `{`
-      let retText = '';
-      const rest = source.slice(idx);
-      const colonMatch = rest.match(/^\s*:\s*/);
-      if (colonMatch) {
-        let rIdx = colonMatch[0].length;
-        let depthParen = 0;
-        let depthAngle = 0;
-        let depthBrace = 0;
-        while (rIdx < rest.length) {
-          const ch = rest[rIdx];
-          if (ch === '(') depthParen++;
-          else if (ch === ')') depthParen--;
-          else if (ch === '<') depthAngle++;
-          else if (ch === '>') depthAngle = Math.max(0, depthAngle - 1);
-          else if (ch === '{') {
-            if (depthParen === 0 && depthAngle === 0 && depthBrace === 0) break;
-            depthBrace++;
-          } else if (ch === '}') depthBrace--;
-          else if (ch === ';' && depthParen === 0 && depthAngle === 0 && depthBrace === 0) break;
-          rIdx++;
-        }
-        retText = `: ${rest.slice(colonMatch[0].length, rIdx).trim()}`;
-      }
-
-      const isOverloadDecl = rest.trimStart().startsWith(':')
-        ? rest.slice(rest.indexOf(retText.slice(2)) + retText.slice(2).length).trimStart().startsWith(';')
-        : rest.trimStart().startsWith(';');
+      const ret = extractReturnType(source.slice(idx));
+      const retText = ret.text ? `: ${ret.text}` : '';
+      const isOverloadDecl = ret.terminator === ';';
 
       const sig = normalizeSignature(`function ${exportName}${generics}${paramsText}${retText}`);
       // If there are multiple overloads, skip the final implementation signature
@@ -437,7 +600,7 @@ function extractSymbolFromFile(filePath, exportName, isTypeExport) {
   const typeMatch = source.match(typeRe);
   if (typeMatch) {
     const doc = parseJsDoc(findLeadingJsDoc(source, typeMatch.index));
-    const semiIdx = source.indexOf(';', typeMatch.index);
+    const semiIdx = findTopLevelSemicolon(source, typeMatch.index);
     const sig = source
       .slice(typeMatch.index, semiIdx !== -1 ? semiIdx : typeMatch.index + 200)
       .replace(/^export\s+/, '')
@@ -728,10 +891,24 @@ function extractEslintPlugin(repoRoot) {
   const pkgDir = path.join(repoRoot, 'packages', 'eslint-plugin-fluentui-compat');
   const pkgJson = readJson(path.join(pkgDir, 'package.json'));
   const rulesDir = path.join(pkgDir, 'src', 'rules');
-  const ruleFiles = fs
-    .readdirSync(rulesDir)
-    .filter((f) => f.endsWith('.ts'))
-    .sort();
+  const indexPath = path.join(pkgDir, 'src', 'index.ts');
+  let ruleFiles;
+  if (fs.existsSync(indexPath)) {
+    const indexSrc = readText(indexPath);
+    const imported = new Set();
+    for (const m of indexSrc.matchAll(/from\s+['"]\.\/rules\/([^'"]+)['"]/g)) {
+      const candidate = m[1].endsWith('.ts') ? m[1] : `${m[1]}.ts`;
+      if (fs.existsSync(path.join(rulesDir, candidate))) {
+        imported.add(candidate);
+      }
+    }
+    ruleFiles = [...imported].sort();
+  } else {
+    ruleFiles = fs
+      .readdirSync(rulesDir)
+      .filter((f) => f.endsWith('.ts'))
+      .sort();
+  }
 
   const rules = [];
   for (const file of ruleFiles) {

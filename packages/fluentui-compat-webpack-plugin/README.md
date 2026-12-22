@@ -1,198 +1,172 @@
-# FluentUI Compat Webpack Plugin
+# @cascadiacollections/fluentui-compat-webpack-plugin
 
-A Webpack plugin that automatically rewrites imports from official FluentUI packages to use performance-optimized alternatives from `@cascadiacollections/fluentui-compat`.
+A Webpack 4 & 5 plugin that automatically rewrites imports from Fluent UI packages (`@fluentui/utilities` and `@fluentui/react-hooks`) to their performance-optimized equivalents in `@cascadiacollections/fluentui-compat`.
+
+📚 **[Full Documentation](https://cascadiacollections.github.io/fluentui-compat/)** · 📦 **[Monorepo Overview](../../README.md)**
+
+---
 
 ## Features
 
-- ✅ **Webpack 4 & 5 Compatible**: Works with both major Webpack versions
-- ✅ **Drop-in Ready**: Minimal configuration required to get started
-- ✅ **ES6 & CommonJS**: Handles both `import` statements and `require()` calls
-- ✅ **Configurable Mappings**: Customize which imports to rewrite
-- ✅ **TypeScript Support**: Full TypeScript definitions included
-- ✅ **Performance Focused**: Helps migrate to optimized FluentUI components
+- **Webpack 4 & 5 Compatible**: Automatically hooks `beforeResolve` (Webpack 5) or `resolver` (Webpack 4).
+- **Selective AST Import Rewriting**: Uses a Babel loader (`importRewriteLoader`) to split mixed imports so only mapped symbols move to `@cascadiacollections/fluentui-compat` while unmapped symbols stay on the original package.
+- **Deep-Import Resolution Hooks**: Intercepts module resolution for submodule imports such as `@fluentui/utilities/lib/Async`.
+- **Single Source of Truth**: Exports `DEFAULT_MAPPINGS` so custom configurations can cleanly extend the built-in mapping list.
+- **ES Modules, CommonJS & TypeScript**: Handles `import` statements, `require()` calls, `.js`, `.mjs`, `.jsx`, `.ts`, and `.tsx`.
+
+---
 
 ## Installation
 
+`@cascadiacollections/*` packages are published to **GitHub Packages**. Configure the scope registry in your `.npmrc`:
+
+```ini
+@cascadiacollections:registry=https://npm.pkg.github.com
+```
+
+Then install the plugin and core compatibility package:
+
 ```bash
+npm install @cascadiacollections/fluentui-compat
 npm install --save-dev @cascadiacollections/fluentui-compat-webpack-plugin
 ```
 
+---
+
 ## Quick Start
 
-Add the plugin to your webpack configuration:
-
-```javascript
+```js
 // webpack.config.js
 const FluentUICompatPlugin = require('@cascadiacollections/fluentui-compat-webpack-plugin');
 
 module.exports = {
-  // ... your existing config
-  plugins: [
-    new FluentUICompatPlugin()
-  ]
+  // ... your existing webpack config
+  plugins: [new FluentUICompatPlugin()],
 };
 ```
 
-That's it! The plugin will automatically start rewriting FluentUI imports to use optimized alternatives.
+---
 
-## What Gets Rewritten
+## Default Mappings (`DEFAULT_MAPPINGS`)
 
-By default, the plugin includes these mappings:
+Out of the box, `FluentUICompatPlugin` applies the unified `DEFAULT_MAPPINGS` exported from `@cascadiacollections/fluentui-compat-webpack-plugin` (shared by both the Babel AST loader and module resolution hooks). All default rewrites are 1:1 symbol mappings to `@cascadiacollections/fluentui-compat`:
 
-| Original Import | Rewritten To | Benefit |
-|----------------|-------------|---------|
-| `@fluentui/utilities` → `Async` | `@cascadiacollections/fluentui-compat` → `Async` | Optimized async operations manager |
-| `@fluentui/utilities` → `useAsync` | `@cascadiacollections/fluentui-compat` → `useAsync` | React hook with automatic cleanup |
-| `@fluentui/utilities` → `useConst` | `@cascadiacollections/fluentui-compat` → `useConst` | Optimized memoization hook |
+### From `@fluentui/utilities` (9 symbols)
+
+| Original Symbol | Rewritten Symbol | Notes |
+| --- | --- | --- |
+| `Async` | `Async` | ID-pooled async timer/throttle/debounce manager |
+| `EventGroup` | `EventGroup` | Centralized DOM event listener manager |
+| `createMemoizer` | `createMemoizer` | WeakMap-backed single-object memoizer |
+| `getWindow` | `getWindow` | SSR-safe window accessor |
+| `memoizeFunction` | `memoizeFunction` | Configurable multi-argument memoizer |
+| `resetMemoizations` | `resetMemoizations` | Global memoization cache reset |
+| `useAsync` | `useAsync` | Auto-disposing `Async` hook |
+| `useConst` | `useConst` | Stable constant initializer hook |
+| `useIsomorphicLayoutEffect` | `useIsomorphicLayoutEffect` | SSR-safe layout effect hook |
+
+### From `@fluentui/react-hooks` (11 symbols)
+
+| Original Symbol | Rewritten Symbol | Notes |
+| --- | --- | --- |
+| `useAsync` | `useAsync` | Auto-disposing `Async` hook |
+| `useBoolean` | `useBoolean` | Boolean state with stable callbacks |
+| `useConst` | `useConst` | Stable constant initializer hook |
+| `useEventCallback` | `useEventCallback` | Stable callback reading latest props/state |
+| `useForceUpdate` | `useForceUpdate` | Re-render trigger with dev diagnostics |
+| `useId` | `useId` | React 18+ `React.useId` with React 16–17 fallback |
+| `useIsomorphicLayoutEffect` | `useIsomorphicLayoutEffect` | SSR-safe layout effect hook |
+| `useMergedRefs` | `useMergedRefs` | Ref merger with React 19 cleanup support |
+| `useOnEvent` | `useOnEvent` | Typed event listener hook (supports `RefObject` & stabilized options) |
+| `usePrevious` | `usePrevious` | Previous render value hook |
+| `useSetTimeout` | `useSetTimeout` | Auto-cleaning timeout hook |
 
 ### Example Transformation
 
 **Before:**
-```typescript
-import { Async, useAsync } from '@fluentui/utilities';
 
-function MyComponent() {
-  const async = useAsync(); // React hook usage
-  
-  // ... rest of component
-}
+```ts
+import { Async, memoizeFunction, css } from '@fluentui/utilities';
+import { useBoolean, useConst } from '@fluentui/react-hooks';
 ```
 
-**After (automatically rewritten):**
-```typescript
-import { Async, useAsync } from '@cascadiacollections/fluentui-compat';
+**After (automatically rewritten at build time):**
 
-function MyComponent() {
-  const async = useAsync(); // Optimized hook with automatic cleanup
-  
-  // ... rest of component
-}
+```ts
+import { css } from '@fluentui/utilities';
+import { Async, memoizeFunction } from '@cascadiacollections/fluentui-compat';
+import { useBoolean, useConst } from '@cascadiacollections/fluentui-compat';
 ```
+
+Notice that unmapped symbols (`css`) remain untouched on `@fluentui/utilities`.
+
+---
 
 ## Configuration
 
-### Custom Mappings
+### Extending `DEFAULT_MAPPINGS`
 
-You can define your own import mappings:
+You can import `DEFAULT_MAPPINGS` and add extra rules (for example, rewriting `bundleIcon` from `@fluentui/react-icons`):
 
-```javascript
-new FluentUICompatPlugin({
-  mappings: [
-    {
-      from: '@fluentui/utilities',
-      to: '@cascadiacollections/fluentui-compat',
-      exports: {
-        'useAsync': 'useAsync',
-        'useConst': 'useConst'
-      }
-    },
-    {
-      from: '@fluentui/react-icons',
-      to: '@cascadiacollections/fluentui-compat',
-      exports: {
-        'bundleIcon': 'bundleIcon'
-      }
-    }
-  ]
-})
+```js
+const {
+  FluentUICompatPlugin,
+  DEFAULT_MAPPINGS,
+} = require('@cascadiacollections/fluentui-compat-webpack-plugin');
+
+module.exports = {
+  plugins: [
+    new FluentUICompatPlugin({
+      mappings: [
+        ...DEFAULT_MAPPINGS,
+        {
+          from: '@fluentui/react-icons',
+          to: '@cascadiacollections/fluentui-compat',
+          exports: {
+            bundleIcon: 'bundleIcon',
+          },
+        },
+      ],
+      verbose: process.env.NODE_ENV === 'development',
+    }),
+  ],
+};
 ```
 
 ### Verbose Logging
 
-Enable logging to see what imports are being rewritten:
-
-```javascript
+```js
 new FluentUICompatPlugin({
-  verbose: true
-})
+  verbose: true,
+});
 ```
 
-This will output rewrite operations to the console:
-```
-[FluentUICompatPlugin] Rewriting: @fluentui/utilities -> @cascadiacollections/fluentui-compat
-```
+### API Reference
 
-## Configuration Options
-
-### `PluginOptions`
+#### `PluginOptions`
 
 | Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `mappings` | `ImportMapping[]` | See default mappings | Array of import rewrite rules |
-| `verbose` | `boolean` | `false` | Enable logging of rewrite operations |
+| --- | --- | --- | --- |
+| `mappings` | `ImportMapping[]` | `DEFAULT_MAPPINGS` | Array of import rewrite rules |
+| `verbose` | `boolean` | `false` | Log rewrite operations to stdout |
 
-### `ImportMapping`
+#### `ImportMapping`
 
 | Property | Type | Required | Description |
-|----------|------|----------|-------------|
-| `from` | `string` | ✅ | Source package to match (e.g., `@fluentui/utilities`) |
-| `to` | `string` | ✅ | Target package to rewrite to |
-| `exports` | `Record<string, string>` | ❌ | Specific export mappings. If omitted, rewrites entire package |
+| --- | --- | --- | --- |
+| `from` | `string` | Yes | Source package to match (e.g. `'@fluentui/utilities'`) |
+| `to` | `string` | Yes | Target package to rewrite to (e.g. `'@cascadiacollections/fluentui-compat'`) |
+| `exports` | `Record<string, string>` | No | Specific named export mappings (`originalName -> targetName`). If omitted, rewrites all imports from `from`. |
 
 With `exports`, only the listed names move. Other names, imports from `node_modules`, and deep imports of other modules (for example `@fluentui/utilities/lib/css`) keep the original package, because the target package does not have them. A deep import of a listed export (for example `@fluentui/utilities/lib/Async`) goes to the target package.
 
-## TypeScript Support
+---
 
-The plugin includes full TypeScript definitions. For TypeScript projects, you may also want to set up module path mapping in your `tsconfig.json`:
-
-```json
-{
-  "compilerOptions": {
-    "paths": {
-      "@fluentui/utilities": ["node_modules/@cascadiacollections/fluentui-compat"]
-    }
-  }
-}
-```
-
-## Webpack Compatibility
-
-This plugin is tested and compatible with:
-
-- Webpack 4.x
-- Webpack 5.x
-
-The plugin automatically detects the Webpack version and uses the appropriate APIs.
-
-## Performance Benefits
-
-By using this plugin, you can automatically migrate to performance-optimized FluentUI alternatives:
-
-- **Automatic Cleanup**: Hooks like `useAsync` provide automatic resource cleanup
-- **Optimized Components**: Components like `bundleIcon` are memoized for better render performance  
-- **Reduced Bundle Size**: Potential for smaller bundles through better tree-shaking
-- **Memory Safety**: Prevents common memory leaks from manual resource management
-
-## Examples
-
-### React Application
-
-```javascript
-// webpack.config.js for a React app
-const FluentUICompatPlugin = require('@cascadiacollections/fluentui-compat-webpack-plugin');
-
-module.exports = {
-  entry: './src/index.tsx',
-  module: {
-    rules: [
-      {
-        test: /\.tsx?$/,
-        use: 'ts-loader',
-        exclude: /node_modules/
-      }
-    ]
-  },
-  plugins: [
-    new FluentUICompatPlugin({
-      verbose: process.env.NODE_ENV === 'development'
-    })
-  ]
-};
-```
+## Framework Integration Examples
 
 ### Next.js
 
-```javascript
+```js
 // next.config.js
 const FluentUICompatPlugin = require('@cascadiacollections/fluentui-compat-webpack-plugin');
 
@@ -200,60 +174,35 @@ module.exports = {
   webpack: (config) => {
     config.plugins.push(new FluentUICompatPlugin());
     return config;
-  }
+  },
 };
 ```
 
 ### Create React App (with CRACO)
 
-```javascript
+```js
 // craco.config.js
 const FluentUICompatPlugin = require('@cascadiacollections/fluentui-compat-webpack-plugin');
 
 module.exports = {
   webpack: {
     plugins: {
-      add: [new FluentUICompatPlugin()]
-    }
-  }
+      add: [new FluentUICompatPlugin()],
+    },
+  },
 };
 ```
 
-## Migration Guide
+---
 
-1. **Install the plugin** and `@cascadiacollections/fluentui-compat`
-2. **Add the plugin** to your webpack configuration
-3. **Build your project** - imports will be automatically rewritten
-4. **Test thoroughly** to ensure all functionality works correctly
-5. **Optional**: The `Async` class and `useAsync` hook are fully compatible - both are now available from `@cascadiacollections/fluentui-compat`
+## Peer Dependencies
+
+- `webpack` `^4.0.0 || ^5.0.0`
 
 ## Troubleshooting
 
-### Plugin Not Working
-
-1. Ensure the plugin is added to the `plugins` array in your webpack config
-2. Check that you're importing from packages that have mappings configured
-3. Enable `verbose: true` to see what's being rewritten
-
-### TypeScript Errors
-
-If you see TypeScript errors after enabling the plugin, you may need to:
-
-1. Update your `tsconfig.json` with path mappings (see TypeScript Support section)
-2. Ensure you have `@cascadiacollections/fluentui-compat` installed
-3. Restart your TypeScript language server
-
-### Build Errors
-
-If you encounter build errors:
-
-1. Ensure all mapped packages are installed as dependencies
-2. Check that your webpack configuration is valid
-3. Try building with `verbose: true` to see detailed rewrite operations
-
-## Contributing
-
-We welcome contributions! Please see the main [repository](https://github.com/cascadiacollections/fluentui-compat) for contribution guidelines.
+- **Imports not rewritten**: Confirm the plugin is in `plugins`, your source files are outside `node_modules`, and enable `verbose: true` to inspect rewrites.
+- **Module not found**: Ensure `@cascadiacollections/fluentui-compat` is installed as a runtime dependency in your project.
 
 ## License
 

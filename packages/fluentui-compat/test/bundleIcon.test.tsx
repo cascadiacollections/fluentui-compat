@@ -47,8 +47,72 @@ beforeEach(() => {
 const TestIcon = bundleIcon(MockFilledIcon, MockRegularIcon);
 
 describe('bundleIcon', () => {
-  test('should create a component with correct displayName', () => {
+  test('should create a component with correct displayName for unnamed mocks', () => {
     expect(TestIcon.displayName).toBe('CompoundIcon');
+  });
+
+  test('should derive meaningful displayName from wrapped icon names', () => {
+    const HeartFilled: FluentIcon = (props) =>
+      React.createElement('svg', props);
+    HeartFilled.displayName = 'HeartFilled';
+    const HeartRegular: FluentIcon = (props) =>
+      React.createElement('svg', props);
+    HeartRegular.displayName = 'HeartRegular';
+
+    const HeartIcon = bundleIcon(HeartFilled, HeartRegular);
+    expect(HeartIcon.displayName).toBe('CompoundIcon(Heart)');
+
+    const StarA: FluentIcon = (props) => React.createElement('svg', props);
+    StarA.displayName = 'StarA';
+    const StarB: FluentIcon = (props) => React.createElement('svg', props);
+    StarB.displayName = 'StarB';
+
+    const CustomIcon = bundleIcon(StarA, StarB);
+    expect(CustomIcon.displayName).toBe('CompoundIcon(StarA, StarB)');
+  });
+
+  test('should forward ref to both filled and regular SVG elements', () => {
+    const FilledWithRef = React.forwardRef<
+      SVGSVGElement,
+      React.SVGProps<SVGSVGElement>
+    >((props, ref) =>
+      React.createElement('svg', {
+        ...props,
+        ref,
+        'data-testid': 'ref-filled',
+      }),
+    ) as unknown as FluentIcon;
+    const RegularWithRef = React.forwardRef<
+      SVGSVGElement,
+      React.SVGProps<SVGSVGElement>
+    >((props, ref) =>
+      React.createElement('svg', {
+        ...props,
+        ref,
+        'data-testid': 'ref-regular',
+      }),
+    ) as unknown as FluentIcon;
+
+    const RefIcon = bundleIcon(FilledWithRef, RegularWithRef);
+    const svgRef = React.createRef<SVGSVGElement>();
+
+    const { rerender } = render(<RefIcon ref={svgRef} filled={false} />);
+    expect(svgRef.current).toBe(screen.getByTestId('ref-regular'));
+
+    rerender(<RefIcon ref={svgRef} filled={true} />);
+    expect(svgRef.current).toBe(screen.getByTestId('ref-filled'));
+  });
+
+  test('should handle undefined and whitespace-only className cleanly', () => {
+    const { rerender } = render(<TestIcon filled={true} />);
+    expect(screen.getByTestId('filled-icon').getAttribute('class')).toBe(
+      'fui-Icon--filled',
+    );
+
+    rerender(<TestIcon filled={false} className="   " />);
+    expect(screen.getByTestId('regular-icon').getAttribute('class')).toBe(
+      'fui-Icon--regular',
+    );
   });
 
   test('should be a function component', () => {

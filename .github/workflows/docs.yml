@@ -1,5 +1,13 @@
-name: Deploy API Documentation
+name: Deploy Documentation Site
 
+# Builds the static marketing & API documentation site from `site/build.mjs`
+# into `site/dist` using pure Node.js (no .NET, DocFX, or Rush install needed)
+# and deploys it to GitHub Pages.
+#
+# Uses `steps.pages.outputs.base_url` so the exact same workflow deploys cleanly
+# to `https://cascadiacollections.github.io/fluentui-compat/` today and switches
+# automatically to `https://fluentui-compat.cascadiacollections.com/` once the
+# custom domain is configured (see docs/CUSTOM_DOMAIN.md).
 on:
   push:
     branches: [ "main" ]
@@ -7,84 +15,121 @@ on:
     branches: [ "main" ]
   workflow_dispatch:
 
-# Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
+# Least privilege: read-only by default. Only the deploy job mints the OIDC
+# token and writes to the Pages environment.
 permissions:
   contents: read
 
-# Allow only one concurrent deployment
+# One Pages deploy at a time; never cancel an in-flight publish on main.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
+  group: pages-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  build-docs:
-    name: Build Documentation
+  validate:
+    name: Build Documentation Site (Validation)
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 2
-
-      - name: Git config user
-        run: |
-          git config --global user.name "github-actions[bot]"
-          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          persist-credentials: false
 
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
 
-      - name: Setup .NET
-        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          dotnet-version: '8.0.x'
-
-      - name: Install DocFX
-        run: dotnet tool install -g docfx
-
-      - name: Setup pnpm cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: common/temp/pnpm-store
-          key: ${{ runner.os }}-pnpm-${{ hashFiles('common/config/rush/pnpm-lock.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-pnpm-
-
-      - name: Rush Install
-        run: node common/scripts/install-run-rush.js install
-
-      - name: Build packages
-        run: node common/scripts/install-run-rush.js rebuild --verbose
-
-      - name: Generate API documentation
+      - name: Build site (custom domain root)
+        env:
+          SITE_URL: https://fluentui-compat.cascadiacollections.com/
         run: |
-          cd packages/fluentui-compat
-          npm run docs
+          set -eu
+          node site/build.mjs
+          for f in index.html api/index.html guides/index.html blog/index.html 404.html _headers robots.txt sitemap.xml; do
+            test -s "site/dist/$f" || { echo "missing site/dist/$f"; exit 1; }
+          done
 
-      - name: Setup Pages
+      - name: Build site (GitHub Pages subpath)
+        env:
+          SITE_URL: https://cascadiacollections.github.io/fluentui-compat/
+        run: |
+          set -eu
+          node site/build.mjs
+          for f in index.html api/index.html guides/index.html blog/index.html 404.html _headers robots.txt sitemap.xml; do
+            test -s "site/dist/$f" || { echo "missing site/dist/$f"; exit 1; }
+          done
+
+  build:
+    name: Build Documentation Site
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Configure Pages
+        id: pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
-      - name: Upload artifact
+      - name: Build documentation site
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url || 'https://cascadiacollections.github.io/fluentui-compat/' }}
+        run: |
+          set -eu
+          echo "Building site for: $SITE_URL"
+          node site/build.mjs
+          for f in index.html api/index.html guides/index.html blog/index.html 404.html _headers robots.txt sitemap.xml; do
+            test -s "site/dist/$f" || { echo "missing site/dist/$f"; exit 1; }
+          done
+
+      - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
-          path: packages/fluentui-compat/_site
+          path: site/dist
 
   deploy:
     name: Deploy to GitHub Pages
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    needs: build
+    if: github.event_name != 'pull_request' && needs.build.result == 'success'
     runs-on: ubuntu-latest
-    needs: build-docs
+    timeout-minutes: 15
     permissions:
       pages: write
       id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
+        continue-on-error: true
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+      - name: Wait for Pages artifact listing
+        if: steps.deployment.outcome == 'failure' && steps.deployment.outputs.page_url == ''
+        run: sleep 20
+
+      - name: Deploy to GitHub Pages (retry)
+        id: deployment_retry
+        if: steps.deployment.outcome == 'failure' && steps.deployment.outputs.page_url == ''
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+      - name: Require a successful Pages deploy
+        if: steps.deployment.outcome == 'failure' && steps.deployment_retry.outcome != 'success'
+        run: exit 1

@@ -1,130 +1,83 @@
-import type { RefObject } from 'react';
+import * as React from 'react';
 import { useEventCallback } from './useEventCallback';
 import { useIsomorphicLayoutEffect } from './useIsomorphicLayoutEffect';
 
 /**
- * Hook to attach event listeners to window or document with automatic cleanup.
+ * Target accepted by `useOnEvent`: a direct DOM `EventTarget`, a React ref object
+ * pointing to an `EventTarget`, or `null` / `undefined` to skip listener attachment.
  *
- * This hook provides a declarative way to manage event listeners that:
- * - **Automatically cleans up**: Removes listeners on unmount or when dependencies change
- * - **Type safe**: Full TypeScript support for event types
- * - **Performance optimized**: Uses stable callbacks to prevent re-registration
- * - **SSR safe**: Handles server-side rendering gracefully
- * - **Flexible target**: Supports window, document, or any event target
+ * Uses a covariant readonly `{ current }` shape so `React.RefObject<HTMLDivElement | null>`,
+ * `React.RefObject<HTMLDivElement>`, and `React.MutableRefObject<T | null>` all work
+ * seamlessly across React 16–19.
  *
- * **Common use cases**:
- * - Window resize, scroll events
- * - Document click/keydown for global interactions
- * - Custom events on event targets
- * - Keyboard shortcuts
- * - Outside click detection
+ * @public
+ */
+export type EventTargetOrRef<T extends EventTarget = EventTarget> =
+  | T
+  | { readonly current: T | null | undefined }
+  | null
+  | undefined;
+
+/**
+ * Type guard that checks for an `EventTarget` first (`window` can have a `current` global).
  *
- * @param target - The event target (window, document, or EventTarget), a ref object holding one, or null to skip
- * @param eventName - The name of the event to listen for
+ * @internal
+ */
+function _isEventTarget(
+  target: EventTargetOrRef<EventTarget>,
+): target is EventTarget {
+  return (
+    target !== null &&
+    target !== undefined &&
+    typeof (target as unknown as { addEventListener?: unknown })
+      .addEventListener === 'function'
+  );
+}
+
+/**
+ * Snapshot of the currently attached listener so updates can diff values
+ * without churning `addEventListener`/`removeEventListener` on inline options objects.
+ *
+ * @internal
+ */
+interface AttachedListener {
+  target: EventTarget;
+  eventName: string;
+  options: boolean | AddEventListenerOptions | undefined;
+  capture: boolean;
+  once: boolean;
+  passive: boolean | undefined;
+  signal: AbortSignal | undefined;
+}
+
+/**
+ * Hook to attach a typed event listener to `window` (or a ref to `window`) with
+ * automatic cleanup and stabilized options.
+ *
+ * - **Automatic cleanup**: Removes listeners on unmount or when target/event/options change
+ * - **Type safe**: Infers the exact event type from `WindowEventMap`
+ * - **Zero churn**: Stabilizes inline `options` objects (`capture`, `once`, `passive`, `signal`)
+ *   and handler callbacks so passing `{ passive: true }` inline won't re-register every render
+ * - **Ref ergonomic**: Accepts either a direct `EventTarget` or a React `RefObject`
+ * - **SSR safe**: Gracefully no-ops when `window` is undefined
+ *
+ * @param target - `window`, a ref to `window`, or `null`/`undefined` to skip
+ * @param eventName - The window event name to listen for
  * @param handler - The event handler callback
- * @param options - Optional event listener options (capture, passive, once)
+ * @param options - Optional event listener options (`capture`, `once`, `passive`, `signal`, or boolean)
  *
  * @example
- * ```typescript
- * // Window resize listener
- * function ResponsiveComponent() {
- *   const [width, setWidth] = useState(window.innerWidth);
+ * ```tsx
+ * import { useState } from 'react';
+ * import { useOnEvent } from '@cascadiacollections/fluentui-compat';
  *
- *   useOnEvent(window, 'resize', () => {
- *     setWidth(window.innerWidth);
- *   });
- *
- *   return <div>Window width: {width}px</div>;
- * }
- * ```
- *
- * @example
- * ```typescript
- * // Keyboard shortcuts
- * function KeyboardShortcuts() {
- *   const [lastKey, setLastKey] = useState('');
- *
- *   useOnEvent(document, 'keydown', (event: KeyboardEvent) => {
- *     if (event.ctrlKey && event.key === 's') {
- *       event.preventDefault();
- *       console.log('Save shortcut triggered');
- *     }
- *     setLastKey(event.key);
- *   });
- *
- *   return <div>Last key pressed: {lastKey}</div>;
- * }
- * ```
- *
- * @example
- * ```typescript
- * // Outside click detection
- * function Dropdown() {
- *   const [isOpen, setIsOpen] = useState(false);
- *   const dropdownRef = useRef<HTMLDivElement>(null);
- *
- *   useOnEvent(document, 'mousedown', (event: MouseEvent) => {
- *     if (isOpen && dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
- *       setIsOpen(false);
- *     }
- *   });
- *
- *   return (
- *     <div ref={dropdownRef}>
- *       <button onClick={() => setIsOpen(!isOpen)}>Toggle</button>
- *       {isOpen && <div>Dropdown content</div>}
- *     </div>
- *   );
- * }
- * ```
- *
- * @example
- * ```typescript
- * // With event options (passive for scroll performance)
  * function ScrollTracker() {
  *   const [scrollY, setScrollY] = useState(0);
  *
- *   useOnEvent(
- *     window,
- *     'scroll',
- *     () => {
- *       setScrollY(window.scrollY);
- *     },
- *     { passive: true } // Improves scroll performance
- *   );
+ *   // Inline options object is stabilized — no listener churn across renders
+ *   useOnEvent(window, 'scroll', () => setScrollY(window.scrollY), { passive: true });
  *
  *   return <div>Scroll position: {scrollY}px</div>;
- * }
- * ```
- *
- * @example
- * ```typescript
- * // Conditional event listening
- * function ConditionalListener({ shouldListen }: { shouldListen: boolean }) {
- *   const [clicks, setClicks] = useState(0);
- *
- *   // Pass null to skip event listener registration
- *   useOnEvent(
- *     shouldListen ? document : null,
- *     'click',
- *     () => setClicks(c => c + 1)
- *   );
- *
- *   return <div>Document clicks: {clicks}</div>;
- * }
- * ```
- *
- * @example
- * ```typescript
- * // Custom events
- * function CustomEventListener() {
- *   const [data, setData] = useState<any>(null);
- *
- *   useOnEvent(window, 'my-custom-event', (event: Event) => {
- *     setData((event as CustomEvent).detail);
- *   });
- *
- *   return <div>Custom event data: {JSON.stringify(data)}</div>;
  * }
  * ```
  *
@@ -135,106 +88,185 @@ import { useIsomorphicLayoutEffect } from './useIsomorphicLayoutEffect';
  * @public
  */
 export function useOnEvent<K extends keyof WindowEventMap>(
-  target: Window | null | undefined,
+  target: EventTargetOrRef<Window>,
   eventName: K,
   handler: (event: WindowEventMap[K]) => void,
   options?: boolean | AddEventListenerOptions,
 ): void;
 
+/**
+ * Hook to attach a typed event listener to `document` (or a ref to `document`) with
+ * automatic cleanup and stabilized options.
+ *
+ * @param target - `document`, a ref to `document`, or `null`/`undefined` to skip
+ * @param eventName - The document event name to listen for
+ * @param handler - The event handler callback
+ * @param options - Optional event listener options (`capture`, `once`, `passive`, `signal`, or boolean)
+ *
+ * @example
+ * ```tsx
+ * import { useOnEvent } from '@cascadiacollections/fluentui-compat';
+ *
+ * function EscapeListener({ onEscape }: { onEscape: () => void }) {
+ *   useOnEvent(document, 'keydown', (event) => {
+ *     if (event.key === 'Escape') {
+ *       onEscape();
+ *     }
+ *   });
+ *   return null;
+ * }
+ * ```
+ *
+ * @public
+ */
 export function useOnEvent<K extends keyof DocumentEventMap>(
-  target: Document | null | undefined,
+  target: EventTargetOrRef<Document>,
   eventName: K,
   handler: (event: DocumentEventMap[K]) => void,
   options?: boolean | AddEventListenerOptions,
 ): void;
 
+/**
+ * Hook to attach a typed event listener to an `HTMLElement` or a React `RefObject<HTMLElement | null>`
+ * with automatic cleanup and stabilized options.
+ *
+ * @param target - An `HTMLElement`, a React ref pointing to an `HTMLElement`, or `null`/`undefined` to skip
+ * @param eventName - The HTML element event name to listen for
+ * @param handler - The event handler callback
+ * @param options - Optional event listener options (`capture`, `once`, `passive`, `signal`, or boolean)
+ *
+ * @example
+ * ```tsx
+ * import { useRef } from 'react';
+ * import { useOnEvent } from '@cascadiacollections/fluentui-compat';
+ *
+ * function ClickableBox({ onClick }: { onClick: (e: MouseEvent) => void }) {
+ *   const boxRef = useRef<HTMLDivElement>(null);
+ *   useOnEvent(boxRef, 'click', onClick);
+ *   return <div ref={boxRef}>Click me</div>;
+ * }
+ * ```
+ *
+ * @public
+ */
 export function useOnEvent<K extends keyof HTMLElementEventMap>(
-  target:
-    | HTMLElement
-    | RefObject<HTMLElement | null | undefined>
-    | null
-    | undefined,
+  target: EventTargetOrRef<HTMLElement>,
   eventName: K,
   handler: (event: HTMLElementEventMap[K]) => void,
   options?: boolean | AddEventListenerOptions,
 ): void;
 
+/**
+ * Hook to attach a custom or generic event listener to any `EventTarget` (or ref to one)
+ * with automatic cleanup and stabilized options.
+ *
+ * @param target - Any `EventTarget`, a React ref pointing to one, or `null`/`undefined` to skip
+ * @param eventName - The event name to listen for
+ * @param handler - The event handler callback
+ * @param options - Optional event listener options (`capture`, `once`, `passive`, `signal`, or boolean)
+ *
+ * @example
+ * ```tsx
+ * import { useOnEvent } from '@cascadiacollections/fluentui-compat';
+ *
+ * function CustomEventListener() {
+ *   useOnEvent(window, 'my-custom-event', (event) => {
+ *     console.log((event as CustomEvent).detail);
+ *   });
+ *   return null;
+ * }
+ * ```
+ *
+ * @public
+ */
 export function useOnEvent(
-  target:
-    | EventTarget
-    | RefObject<EventTarget | null | undefined>
-    | null
-    | undefined,
+  target: EventTargetOrRef<EventTarget>,
   eventName: string,
   handler: (event: Event) => void,
   options?: boolean | AddEventListenerOptions,
 ): void;
 
 export function useOnEvent(
-  target:
-    | EventTarget
-    | RefObject<EventTarget | null | undefined>
-    | null
-    | undefined,
+  target: EventTargetOrRef<EventTarget>,
   eventName: string,
   handler: (event: any) => void,
   options?: boolean | AddEventListenerOptions,
 ): void {
-  // Create a stable event handler that always calls the latest version
   const stableHandler = useEventCallback(handler);
+  const attachedRef = React.useRef<AttachedListener | null>(null);
 
-  // Depend on the option values rather than the options object, which is
-  // usually written inline and so is a new object on every render. Depending
-  // on the object re-added the listener each render, which also undid `once`.
-  const isOptionsObject = typeof options === 'object' && options !== null;
-  const capture = isOptionsObject ? options.capture : options;
-  const passive = isOptionsObject ? options.passive : undefined;
-  const once = isOptionsObject ? options.once : undefined;
-  const signal = isOptionsObject ? options.signal : undefined;
+  const isObjectOptions = typeof options === 'object' && options !== null;
+  const capture =
+    typeof options === 'boolean'
+      ? options
+      : isObjectOptions
+        ? Boolean(options.capture)
+        : false;
+  const once = isObjectOptions ? Boolean(options.once) : false;
+  const passive = isObjectOptions ? options.passive : undefined;
+  const signal = isObjectOptions ? options.signal : undefined;
 
-  // Use layout effect for synchronous attachment
+  // Synchronize listener attachment after every commit. Comparing normalized values
+  // avoids listener churn on inline `{ passive: true }` objects while also reacting
+  // if a RefObject's `.current` mounts or changes across renders.
   useIsomorphicLayoutEffect(() => {
-    // Skip in SSR
-    if (typeof window === 'undefined') {
-      return undefined;
+    let resolvedTarget: EventTarget | null = null;
+    if (typeof window !== 'undefined' && target) {
+      const candidate = _isEventTarget(target) ? target : target.current;
+      if (candidate && typeof candidate.addEventListener === 'function') {
+        resolvedTarget = candidate;
+      }
     }
 
-    // Like @fluentui/react-hooks, accept a ref object and use its element.
-    // Check for an event target first: `window` can have a `current` global.
-    const element = !target
-      ? null
-      : _isEventTarget(target)
-        ? target
-        : target.current;
-    if (!element || typeof element.addEventListener !== 'function') {
-      return undefined;
+    const current = attachedRef.current;
+
+    if (
+      current !== null &&
+      current.target === resolvedTarget &&
+      current.eventName === eventName &&
+      current.capture === capture &&
+      current.once === once &&
+      current.passive === passive &&
+      current.signal === signal
+    ) {
+      return;
     }
 
-    const listenerOptions = isOptionsObject
-      ? { capture, passive, once, signal }
-      : capture;
+    if (current !== null) {
+      current.target.removeEventListener(
+        current.eventName,
+        stableHandler,
+        current.options,
+      );
+      attachedRef.current = null;
+    }
 
-    // Add the event listener
-    element.addEventListener(eventName, stableHandler, listenerOptions);
+    if (resolvedTarget !== null) {
+      resolvedTarget.addEventListener(eventName, stableHandler, options);
+      attachedRef.current = {
+        target: resolvedTarget,
+        eventName,
+        options,
+        capture,
+        once,
+        passive,
+        signal,
+      };
+    }
+  });
 
-    // Cleanup function - remove listener on unmount or dependency change
+  // Always detach on unmount (and during React StrictMode simulated unmount)
+  useIsomorphicLayoutEffect(() => {
     return () => {
-      element.removeEventListener(eventName, stableHandler, listenerOptions);
+      const current = attachedRef.current;
+      if (current !== null) {
+        current.target.removeEventListener(
+          current.eventName,
+          stableHandler,
+          current.options,
+        );
+        attachedRef.current = null;
+      }
     };
-  }, [
-    target,
-    eventName,
-    stableHandler,
-    isOptionsObject,
-    capture,
-    passive,
-    once,
-    signal,
-  ]);
-}
-
-function _isEventTarget(
-  target: EventTarget | RefObject<EventTarget | null | undefined>,
-): target is EventTarget {
-  return typeof (target as EventTarget).addEventListener === 'function';
+  }, [stableHandler]);
 }

@@ -82,6 +82,28 @@ describe('Async (property tests)', () => {
     async.dispose();
   });
 
+  test('debounce on a disposed Async returns a fresh no-op per call without mutating shared NOOP', () => {
+    const async = new Async();
+    async.dispose();
+
+    const debouncedA = async.debounce(() => 'a', 100);
+    const debouncedB = async.debounce(() => 'b', 100);
+    const throttled = async.throttle(() => 'c', 100);
+
+    expect(debouncedA).not.toBe(debouncedB);
+    expect(debouncedA()).toBeUndefined();
+    expect(debouncedA.pending()).toBe(false);
+    expect(debouncedA.flush()).toBeUndefined();
+
+    // Mutating one disposed debounced wrapper must not affect others or throttled NOOP
+    const customCancel = jest.fn();
+    debouncedA.cancel = customCancel;
+    expect(debouncedB.cancel).not.toBe(customCancel);
+    expect(
+      (throttled as unknown as { cancel?: unknown }).cancel,
+    ).toBeUndefined();
+  });
+
   test.each(SEEDS)(
     'random setTimeout/clearTimeout schedule matches a model (seed %i)',
     (seed) => {

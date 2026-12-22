@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@cascadiacollections/eslint-plugin-fluentui-compat",
+      "comment": "Add package exports map and update homepage URL metadata.",
+      "type": "patch"
+    }
+  ],
+  "packageName": "@cascadiacollections/eslint-plugin-fluentui-compat",
+  "email": "706967+KevinTCoughlin@users.noreply.github.com"
+}

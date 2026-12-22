@@ -1,419 +1,508 @@
-# fluentui-compat
+# @cascadiacollections/fluentui-compat
 
-> FluentUI React complimentary components and utilities focused on render performance
+> Performance-focused React 16–19 compatibility layer, hooks, and complementary utilities for Fluent UI React v8 → v9 migrations.
 
-📚 **[Full API Documentation](https://cascadiacollections.github.io/fluentui-compat/)**
+📚 **[Full API Documentation](https://cascadiacollections.github.io/fluentui-compat/)** · 🌐 **[Custom Domain Cutover](../../docs/CUSTOM_DOMAIN.md)** · 📦 **[Monorepo Overview](../../README.md)**
+
+---
 
 ## Installation
 
+`@cascadiacollections/fluentui-compat` is published to **GitHub Packages**. Configure the scope registry in your project's `.npmrc`:
+
+```ini
+@cascadiacollections:registry=https://npm.pkg.github.com
+```
+
+Then install the package:
+
 ```bash
-npm install fluentui-compat
+npm install @cascadiacollections/fluentui-compat
 ```
 
-## useAsync
+The package declares `"sideEffects": false` and clean `"exports"` (`"."` and `"./package.json"`) for optimal tree-shaking.
 
-A React hook that provides an optimized Async instance that is automatically cleaned up on component unmount. This hook ensures proper cleanup of timeouts, intervals, and other async operations.
+---
 
-The underlying `Async` class is a high-performance utility optimized for React applications with features like ID pooling, batch timer operations, and window reference caching.
+## API Overview
 
-### Usage
+### Components
 
-```typescript
-import { useAsync } from 'fluentui-compat';
-import { useCallback } from 'react';
+| Export | Description |
+| --- | --- |
+| `bundleIcon(FilledIcon, RegularIcon)` | Memoized, ref-forwarding compound icon HOC with derived `displayName` and zero `@fluentui/react-components` runtime dependency |
+| `SmartFluentProvider` | Drop-in `FluentProvider` that detects and skips redundant nested providers (warns in non-production builds) |
+| `FluentProvider` | Direct re-export of `FluentProvider` from `@fluentui/react-components` |
+| `FluentThemeConsumer` | Lightweight theme override wrapper (`themeOverrides`, `className`, `children`) avoiding nested `FluentProvider` overhead |
 
-function MyComponent() {
-  const async = useAsync();
-  
-  const handleClick = useCallback(() => {
-    async.setTimeout(() => {
-      console.log('Delayed action');
-    }, 1000);
-  }, [async]);
-  
-  return <button onClick={handleClick}>Start Timer</button>;
-}
-```
+### Hooks
 
-### Features
+| Export | Signature | Description |
+| --- | --- | --- |
+| `useAsync` | `() => Async` | Provides an `Async` instance automatically disposed on unmount |
+| `useBoolean` | `(initialState: boolean) => [boolean, IUseBooleanCallbacks]` | Boolean state with referentially stable `{ setTrue, setFalse, toggle }` callbacks |
+| `useConst` | `<T>(initialValue: T \| (() => T)) => T` | Evaluates once and returns a constant value with guaranteed stable identity |
+| `useEventCallback` | `<Args, R>(fn: (...args: Args) => R) => (...args: Args) => R` | Stable callback reference that always invokes the latest function (SSR-safe) |
+| `useForceUpdate` | `() => () => void` | Forces a component re-render via `useReducer` with dev-mode diagnostics |
+| `useId` | `(prefix?: string) => string` | Stable unique ID using native `React.useId` on React 18+ with SSR-safe fallback on React 16–17 |
+| `resetIdCounter` | `(counter?: number) => void` | Resets the React 16–17 fallback ID counter (for test suites) |
+| `useIsomorphicLayoutEffect` | `typeof React.useEffect` | `useLayoutEffect` in browsers, `useEffect` during SSR |
+| `useLatest` | `<T>(value: T) => React.RefObject<T>` | Ref synchronized with the latest render value via `useIsomorphicLayoutEffect` |
+| `useMergedRefs` | `<T>(...refs: Array<React.Ref<T> \| null \| undefined>) => React.RefCallback<T>` | Merges callback refs and ref objects into a single callback ref (supports React 19 ref cleanups) |
+| `useMountedState` | `() => () => boolean` | Stable getter returning whether the component is currently mounted (StrictMode-safe) |
+| `useOnEvent` | `(target: EventTargetOrRef<T>, eventName, handler, options?) => void` | Typed event listener for `window`, `document`, `HTMLElement`, `EventTarget`, or React `RefObject` with stabilized options |
+| `usePrevious` | `<T>(value: T) => T \| undefined` | Returns the value from the previous render |
+| `useSetTimeout` | `() => UseSetTimeoutReturnType` | Managed `{ setTimeout, clearTimeout }` with automatic cleanup on unmount |
+| `useUnmount` | `(callback: () => void) => void` | Invokes the latest `callback` when the component unmounts without re-registering effects |
 
-- **Automatic Cleanup**: All async operations are automatically disposed when the component unmounts
-- **Development Warnings**: Warns about potential race conditions in development mode  
-- **React DevTools Integration**: Provides debugging information in development
-- **Performance Optimized**: Uses stable references to prevent unnecessary re-renders
-- **Memory Efficient**: ID pooling and batch operations reduce allocations
+### Utilities
 
-## Async Class
+| Export | Description |
+| --- | --- |
+| `Async` | High-performance timer/RAF/throttle/debounce manager with ID pooling and `dispose()` |
+| `EventGroup` | Centralized DOM event listener manager with `on`, `off`, `raise`, `declare`, and `dispose()` |
+| `memoizeFunction` | WeakMap-backed multi-argument memoizer with configurable `maxCacheSize` and `ignoreNullOrUndefinedResult` |
+| `createMemoizer` | WeakMap-backed single-object-argument memoizer with automatic GC cleanup |
+| `resetMemoizations` | Globally invalidates all `memoizeFunction` caches |
+| `getWindow` | SSR-safe helper returning the `Window` for an optional `Element` or `undefined` |
+| `setMemoizeWeakMap` | *(Deprecated)* Retained as a no-op for backward compatibility |
 
-The `Async` class provides a comprehensive API for managing asynchronous operations with automatic cleanup. It can be used directly when you need more control than the `useAsync` hook provides.
+### Exported Types
 
-### Usage
+`BundledIconProps`, `SmartFluentProviderProps`, `FluentThemeConsumerProps`, `ICancelable`, `DebounceOptions`, `ThrottleOptions`, `AsyncPerformanceMetrics`, `EventListenerOptions`, `IEventTarget`, `EventTargetOrRef`, `IUseBooleanCallbacks`, `UseSetTimeoutReturnType`, `TimeoutId`.
 
-```typescript
-import { Async } from 'fluentui-compat';
+---
 
-class MyComponent extends React.Component {
-  private async: Async;
-  
-  constructor(props) {
-    super(props);
-    this.async = new Async(this);
-  }
-  
-  componentWillUnmount() {
-    this.async.dispose();
-  }
-  
-  handleClick = () => {
-    this.async.setTimeout(() => {
-      console.log('Delayed action');
-    }, 1000);
-  }
-  
-  render() {
-    return <button onClick={this.handleClick}>Start Timer</button>;
-  }
-}
-```
+## Components
 
-### API
+### `bundleIcon`
 
-The `Async` class provides the following methods:
+Creates a memoized, ref-forwarding compound icon component that switches between filled and regular variants. Derives a descriptive `displayName` (for example `CompoundIcon(Heart)`) and does not depend on `@fluentui/react-components`.
 
-- `setTimeout(callback, duration)` - Schedule a timeout with automatic cleanup
-- `clearTimeout(id)` - Clear a scheduled timeout
-- `setInterval(callback, duration)` - Schedule an interval with automatic cleanup
-- `clearInterval(id)` - Clear a scheduled interval
-- `setImmediate(callback, element?)` - Schedule immediate execution
-- `clearImmediate(id, element?)` - Clear immediate execution
-- `requestAnimationFrame(callback, element?)` - Schedule animation frame
-- `cancelAnimationFrame(id, element?)` - Cancel animation frame
-- `throttle(func, wait, options?)` - Create a throttled function
-- `debounce(func, wait, options?)` - Create a debounced function with `cancel()`, `flush()`, and `pending()` methods
-- `dispose()` - Clean up all async operations
-
-### Performance Features
-
-- **ID Pooling**: Reuses numeric identifiers to reduce memory allocations
-- **Batch Operations**: Groups timer cleanup operations for better performance
-- **Window Caching**: Reduces repeated DOM queries
-- **Development Metrics**: Tracks usage patterns in development mode
-
-## EventGroup Class
-
-The `EventGroup` class provides centralized management of DOM event listeners with automatic cleanup. It's particularly useful in React class components for preventing memory leaks from forgotten event listeners.
-
-### Usage
-
-```typescript
-import { EventGroup } from 'fluentui-compat';
-
-class MyComponent extends React.Component {
-  private events: EventGroup;
-  
-  constructor(props) {
-    super(props);
-    this.events = new EventGroup(this);
-  }
-  
-  componentDidMount() {
-    this.events.on(window, 'resize', this.handleResize);
-    this.events.on(document, 'keydown', this.handleKeyDown);
-  }
-  
-  componentWillUnmount() {
-    this.events.dispose();
-  }
-  
-  handleResize = () => {
-    console.log('Window resized');
-  }
-  
-  handleKeyDown = (event: KeyboardEvent) => {
-    console.log('Key pressed:', event.key);
-  }
-  
-  render() {
-    return <div>Event management example</div>;
-  }
-}
-```
-
-### API
-
-The `EventGroup` class provides the following methods:
-
-- `on(target, eventName, callback, options?)` - Adds an event listener with tracking
-- `off(target?, eventName?, callback?, options?)` - Removes event listeners
-  - No arguments: Removes all events
-  - Target only: Removes all events from target
-  - Target + eventName: Removes all events of that type from target
-  - All arguments: Removes specific event listener
-- `raise(eventName, eventArgs?)` - Programmatically triggers registered callbacks
-- `declare(eventName)` - No-op for API compatibility with FluentUI
-- `dispose()` - Removes all event listeners and cleans up
-
-### Features
-
-- **Automatic Cleanup**: All event listeners removed on dispose
-- **Multiple Events**: Manage many event listeners efficiently
-- **Type Safe**: Full TypeScript support with proper event types
-- **Performance Optimized**: Uses Map for O(1) lookups and efficient batch cleanup
-- **Context Binding**: Automatically binds callbacks to parent context
-- **Memory Safe**: No memory leaks from orphaned event listeners
-
-### React Hook Alternative
-
-For functional components, consider using the `useOnEvent` hook instead, which provides automatic cleanup via React's effect system:
-
-```typescript
-import { useOnEvent } from 'fluentui-compat';
-
-function MyComponent() {
-  useOnEvent(window, 'resize', () => {
-    console.log('Window resized');
-  });
-  
-  return <div>Event management example</div>;
-}
-```
-
-## Additional React Hooks
-
-The fluentui-compat package provides several additional high-performance React hooks optimized for modern applications:
-
-### useId
-
-Generates a stable unique ID for component instances, useful for accessibility attributes and form elements.
-
-```typescript
-import { useId } from 'fluentui-compat';
-
-function FormField() {
-  const inputId = useId('text-field');
-  
-  return (
-    <div>
-      <label htmlFor={inputId}>Name:</label>
-      <input id={inputId} type="text" />
-    </div>
-  );
-}
-```
-
-### usePrevious
-
-Tracks and returns the previous value of a prop or state across renders.
-
-```typescript
-import { usePrevious } from 'fluentui-compat';
-
-function Counter() {
-  const [count, setCount] = useState(0);
-  const previousCount = usePrevious(count);
-  
-  return (
-    <div>
-      <p>Current: {count}</p>
-      <p>Previous: {previousCount}</p>
-      <button onClick={() => setCount(c => c + 1)}>Increment</button>
-    </div>
-  );
-}
-```
-
-### useIsomorphicLayoutEffect
-
-A drop-in replacement for `useLayoutEffect` that works with server-side rendering by using `useEffect` on the server and `useLayoutEffect` in the browser.
-
-```typescript
-import { useIsomorphicLayoutEffect } from 'fluentui-compat';
-
-function MeasuredComponent() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [height, setHeight] = useState(0);
-  
-  useIsomorphicLayoutEffect(() => {
-    if (ref.current) {
-      setHeight(ref.current.offsetHeight);
-    }
-  }, []);
-  
-  return <div ref={ref}>Height: {height}px</div>;
-}
-```
-
-### useMergedRefs
-
-Merges multiple refs into a single callback ref, useful when you need to handle multiple refs on the same element.
-
-```typescript
-import { useMergedRefs } from 'fluentui-compat';
-import { forwardRef, useRef } from 'react';
-
-const FancyInput = forwardRef<HTMLInputElement>((props, forwardedRef) => {
-  const internalRef = useRef<HTMLInputElement>(null);
-  const mergedRef = useMergedRefs(internalRef, forwardedRef);
-  
-  return <input ref={mergedRef} {...props} />;
-});
-```
-
-### useOnEvent
-
-Attaches event listeners to window or document with automatic cleanup.
-
-```typescript
-import { useOnEvent } from 'fluentui-compat';
-import { useState } from 'react';
-
-function WindowSize() {
-  const [width, setWidth] = useState(window.innerWidth);
-  
-  useOnEvent(window, 'resize', () => {
-    setWidth(window.innerWidth);
-  });
-  
-  return <div>Window width: {width}px</div>;
-}
-```
-
-## bundleIcon
-
-An optimized higher-order component for creating compound icons that can switch between filled and regular variants. This component is memoized for optimal render performance.
-
-### Usage
-
-```typescript
-import { bundleIcon } from 'fluentui-compat';
+```tsx
+import { useCallback, useRef, useState } from 'react';
+import { bundleIcon } from '@cascadiacollections/fluentui-compat';
 import { HeartFilled, HeartRegular } from '@fluentui/react-icons';
-import { useCallback, useState } from 'react';
 
-// Create a bundled icon component
 const HeartIcon = bundleIcon(HeartFilled, HeartRegular);
 
-// Use the component
-function MyComponent() {
+function FavoriteButton() {
   const [isFavorited, setIsFavorited] = useState(false);
-  
-  const handleToggleFavorite = useCallback(() => {
-    setIsFavorited(prev => !prev);
-  }, []);
-  
+  const iconRef = useRef<SVGSVGElement>(null);
+
+  const toggle = useCallback(() => setIsFavorited((prev) => !prev), []);
+
   return (
-    <HeartIcon 
+    <HeartIcon
+      ref={iconRef}
       filled={isFavorited}
-      onClick={handleToggleFavorite}
+      onClick={toggle}
       className="heart-icon"
     />
   );
 }
 ```
 
-### API
+**`BundledIconProps`**: Extends `React.SVGProps<SVGSVGElement>` with `filled?: boolean`, `primaryFill?: string`, and `className?: string`.
 
-#### `bundleIcon(FilledIcon, RegularIcon)`
+---
 
-Creates a memoized compound icon component.
+### `SmartFluentProvider` & `FluentProvider`
 
-**Parameters:**
-- `FilledIcon`: FluentIcon - The filled variant of the icon
-- `RegularIcon`: FluentIcon - The regular variant of the icon
+`SmartFluentProvider` inspects the ancestor theme and Fluent context. When an ancestor provider already supplies an equivalent theme, `dir`, `targetDocument`, and no overrides or custom style hooks are added:
 
-**Returns:**
-- A React component that accepts all standard SVG props plus:
-  - `filled?: boolean` - Whether to render the filled variant
-  - `className?: string` - CSS classes to apply
-  - `primaryFill?: string` - Fill color for the icon
+- Logs a warning in non-production builds.
+- Skips mounting a nested `<FluentProvider>` to avoid duplicate context providers and CSS variable injection.
+- Renders `<div ref={ref} {...restProps}>{children}</div>` if `ref` or HTML wrapper props (`className`, `style`, `id`, `data-*`, etc.) are passed; otherwise renders `<>{children}</>` with zero extra DOM nodes.
+- Never falsely treats a root provider as redundant when no parent `ThemeContext` exists.
 
-### Features
-
-- **Performance Optimized**: Uses React.memo for efficient re-renders
-- **Type Safe**: Full TypeScript support with proper type definitions
-- **Flexible**: Works with any FluentUI icon components
-- **Consistent**: Applies standard icon class names for styling
-
-## SmartFluentProvider
-
-An intelligent FluentProvider that automatically detects when it would be redundant and warns in development. This helps prevent unnecessary provider nesting while maintaining the same API as the standard FluentProvider.
-
-### Usage
-
-```typescript
-import { SmartFluentProvider } from 'fluentui-compat';
-import { webLightTheme, webDarkTheme } from '@fluentui/react-components';
+```tsx
+import { SmartFluentProvider, FluentProvider } from '@cascadiacollections/fluentui-compat';
+import { webLightTheme } from '@fluentui/react-components';
 
 function App() {
   return (
     <SmartFluentProvider theme={webLightTheme}>
-      {/* Will automatically detect if this provider is redundant */}
+      {/* Skipped automatically when redundant (pass forceRender to opt out) */}
       <SmartFluentProvider theme={webLightTheme}>
-        <MyComponent /> {/* Warning in dev */}
+        <MainView />
       </SmartFluentProvider>
     </SmartFluentProvider>
   );
 }
 ```
 
-### API
+**`SmartFluentProviderProps`**: Extends `FluentProviderProps` with `forceRender?: boolean`. Use `FluentProvider` directly when you always want the underlying Fluent UI provider.
 
-**Props:**
-- All standard `FluentProviderProps` from `@fluentui/react-components`
-- `forceRender?: boolean` - Whether to always render the provider even if redundant (useful for testing)
+---
 
-### Features
+### `FluentThemeConsumer`
 
-- **Redundancy Detection**: Automatically detects redundant providers
-- **Development Warnings**: Warns about unnecessary nesting in development
-- **Same API**: Drop-in replacement for FluentProvider
-- **API Compatible**: Maintains consistent behavior and DOM structure
+Lightweight alternative to nesting `FluentProvider` when you only need to override a subset of theme tokens via `ThemeContext`.
 
-## FluentThemeConsumer
-
-A lightweight alternative to FluentProvider for simple theme overrides. Use this instead of nesting FluentProvider when you only need theme changes, providing better performance for theme-only modifications.
-
-### Usage
-
-```typescript
-import { FluentThemeConsumer } from 'fluentui-compat';
+```tsx
+import { FluentThemeConsumer } from '@cascadiacollections/fluentui-compat';
 
 function Sidebar() {
   return (
-    <FluentThemeConsumer 
-      themeOverrides={{ colorBrandBackground: '#ff0000' }}
+    <FluentThemeConsumer
+      themeOverrides={{ colorBrandBackground: '#0f6cbd' }}
       className="sidebar"
     >
-      <MyComponents />
+      <NavItems />
     </FluentThemeConsumer>
   );
 }
-
-// Instead of:
-// <FluentProvider theme={customTheme}><Sidebar /></FluentProvider>
 ```
 
-### API
+**`FluentThemeConsumerProps`**: `{ themeOverrides?: Partial<ThemeContextValue_unstable>; className?: string; children: React.ReactNode }`.
 
-**Props:**
-- `themeOverrides?: Partial<ThemeContextValue>` - Override specific theme tokens
-- `className?: string` - Class name to apply theme-specific styles  
-- `children: React.ReactNode` - Children to render with the theme context
+---
 
-### Features
+## Hooks
 
-- **Lightweight**: Minimal overhead compared to full FluentProvider
-- **Theme Merging**: Automatically merges with parent theme context
-- **Performance Optimized**: Uses React.memo for efficient re-renders
-- **Type Safe**: Full TypeScript support
+### `useAsync`
+
+Provides an `Async` instance automatically disposed when the component unmounts.
+
+```tsx
+import { useCallback } from 'react';
+import { useAsync } from '@cascadiacollections/fluentui-compat';
+
+function DelayedButton() {
+  const async = useAsync();
+
+  const handleClick = useCallback(() => {
+    async.setTimeout(() => {
+      console.log('Delayed action');
+    }, 1000);
+  }, [async]);
+
+  return <button onClick={handleClick}>Start Timer</button>;
+}
+```
+
+### `useBoolean`
+
+Manages boolean state with stable `setTrue`, `setFalse`, and `toggle` callbacks.
+
+```tsx
+import { useBoolean } from '@cascadiacollections/fluentui-compat';
+
+function Disclosure() {
+  const [isOpen, { setTrue: open, setFalse: close, toggle }] = useBoolean(false);
+
+  return (
+    <div>
+      <button onClick={toggle}>{isOpen ? 'Open' : 'Closed'}</button>
+      <button onClick={open}>Open</button>
+      <button onClick={close}>Close</button>
+    </div>
+  );
+}
+```
+
+### `useConst`
+
+Initializes a constant value (or initializer function) once and preserves its exact identity for the component's lifetime.
+
+```tsx
+import { useConst } from '@cascadiacollections/fluentui-compat';
+
+function EmailValidator() {
+  const emailRegex = useConst(() => /^[^\s@]+@[^\s@]+\.[^\s@]+$/);
+  return <span>{emailRegex.source}</span>;
+}
+```
+
+### `useEventCallback`
+
+Returns a referentially stable callback that always executes the latest version of `fn` (synchronized via `useIsomorphicLayoutEffect` for SSR safety).
+
+```tsx
+import { useState } from 'react';
+import { useEventCallback } from '@cascadiacollections/fluentui-compat';
+
+function SearchBox({ onSearch }: { onSearch: (q: string) => void }) {
+  const [query, setQuery] = useState('');
+
+  const handleSubmit = useEventCallback(() => {
+    onSearch(query);
+  });
+
+  return (
+    <>
+      <input value={query} onChange={(e) => setQuery(e.target.value)} />
+      <MemoizedSubmitButton onSubmit={handleSubmit} />
+    </>
+  );
+}
+```
+
+### `useForceUpdate`
+
+Forces a component re-render when integrating with external non-React state.
+
+```tsx
+import { useForceUpdate } from '@cascadiacollections/fluentui-compat';
+
+function ExternalStoreView() {
+  const forceUpdate = useForceUpdate();
+  return <button onClick={forceUpdate}>Refresh</button>;
+}
+```
+
+### `useId` & `resetIdCounter`
+
+Generates a stable, unique ID with an optional prefix. Uses native `React.useId` on React 18+ and falls back to a deterministic counter on React 16–17. Call `resetIdCounter()` in test setup when asserting deterministic fallback IDs.
+
+```tsx
+import { useId } from '@cascadiacollections/fluentui-compat';
+
+function FormField({ label }: { label: string }) {
+  const inputId = useId('field');
+  return (
+    <div>
+      <label htmlFor={inputId}>{label}</label>
+      <input id={inputId} type="text" />
+    </div>
+  );
+}
+```
+
+### `useIsomorphicLayoutEffect`
+
+Drop-in replacement for `React.useLayoutEffect` that falls back to `React.useEffect` during SSR.
+
+```tsx
+import { useRef, useState } from 'react';
+import { useIsomorphicLayoutEffect } from '@cascadiacollections/fluentui-compat';
+
+function MeasuredBox() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState(0);
+
+  useIsomorphicLayoutEffect(() => {
+    if (ref.current) setHeight(ref.current.offsetHeight);
+  }, []);
+
+  return <div ref={ref}>Height: {height}px</div>;
+}
+```
+
+### `useLatest`
+
+Returns a stable `React.RefObject<T>` whose `.current` property always holds the latest render value without forcing effects to re-run.
+
+```tsx
+import { useEffect } from 'react';
+import { useLatest } from '@cascadiacollections/fluentui-compat';
+
+function Poller({ onTick }: { onTick: () => void }) {
+  const latestOnTick = useLatest(onTick);
+
+  useEffect(() => {
+    const id = setInterval(() => latestOnTick.current(), 1000);
+    return () => clearInterval(id);
+  }, [latestOnTick]);
+
+  return null;
+}
+```
+
+### `useMergedRefs`
+
+Merges any combination of callback refs, ref objects, and `null`/`undefined` into a single callback ref with React 19 cleanup support.
+
+```tsx
+import { forwardRef, useRef } from 'react';
+import { useMergedRefs } from '@cascadiacollections/fluentui-compat';
+
+const FancyInput = forwardRef<HTMLInputElement>((props, forwardedRef) => {
+  const internalRef = useRef<HTMLInputElement>(null);
+  const mergedRef = useMergedRefs(internalRef, forwardedRef);
+  return <input ref={mergedRef} {...props} />;
+});
+```
+
+### `useMountedState`
+
+Returns a stable `() => boolean` getter indicating whether the component is currently mounted (compatible with React 18/19 StrictMode and SSR).
+
+```tsx
+import { useEffect, useState } from 'react';
+import { useMountedState } from '@cascadiacollections/fluentui-compat';
+
+function UserProfile({ userId }: { userId: string }) {
+  const isMounted = useMountedState();
+  const [name, setName] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch(`/api/users/${userId}`)
+      .then((res) => res.json())
+      .then((data: { name: string }) => {
+        if (isMounted()) setName(data.name);
+      });
+  }, [userId, isMounted]);
+
+  return <div>{name ?? 'Loading...'}</div>;
+}
+```
+
+### `useOnEvent`
+
+Attaches a typed DOM event listener to `window`, `document`, an `HTMLElement`, any `EventTarget`, or a React `RefObject` with automatic cleanup. Inline `options` objects (`capture`, `once`, `passive`, `signal`) are value-compared so passing `{ passive: true }` inline never churns listeners across renders.
+
+```tsx
+import { useRef, useState } from 'react';
+import { useOnEvent } from '@cascadiacollections/fluentui-compat';
+
+function InteractiveBox() {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [scrollY, setScrollY] = useState(0);
+
+  // Direct EventTarget with stabilized inline options
+  useOnEvent(window, 'scroll', () => setScrollY(window.scrollY), { passive: true });
+
+  // React RefObject target
+  useOnEvent(boxRef, 'click', (event) => {
+    console.log('Clicked at', event.clientX, event.clientY);
+  });
+
+  return <div ref={boxRef}>Scroll: {scrollY}px</div>;
+}
+```
+
+### `usePrevious`
+
+Returns the value from the previous render (`undefined` on the initial render).
+
+```tsx
+import { useState } from 'react';
+import { usePrevious } from '@cascadiacollections/fluentui-compat';
+
+function Counter() {
+  const [count, setCount] = useState(0);
+  const previousCount = usePrevious(count);
+  return (
+    <button onClick={() => setCount((c) => c + 1)}>
+      Current: {count} (Previous: {previousCount ?? 'none'})
+    </button>
+  );
+}
+```
+
+### `useSetTimeout`
+
+Provides `{ setTimeout, clearTimeout }` with automatic cleanup of all pending timers on unmount.
+
+```tsx
+import { useSetTimeout } from '@cascadiacollections/fluentui-compat';
+
+function Notification() {
+  const { setTimeout, clearTimeout } = useSetTimeout();
+
+  const schedule = () => {
+    const id = setTimeout(() => console.log('Dismissed'), 3000);
+    return () => clearTimeout(id);
+  };
+
+  return <button onClick={schedule}>Show</button>;
+}
+```
+
+### `useUnmount`
+
+Invokes the latest `callback` when the component unmounts, avoiding stale closures without re-registering effects on every render.
+
+```tsx
+import { useState } from 'react';
+import { useUnmount } from '@cascadiacollections/fluentui-compat';
+
+function DraftEditor() {
+  const [draft, setDraft] = useState('');
+
+  useUnmount(() => {
+    if (draft) localStorage.setItem('draft', draft);
+  });
+
+  return <textarea value={draft} onChange={(e) => setDraft(e.target.value)} />;
+}
+```
+
+---
+
+## Utilities
+
+### `Async`
+
+Manages timers (`setTimeout`, `setInterval`, `setImmediate`, `requestAnimationFrame`), `throttle`, and `debounce` (returning `ICancelable<T> & T` with `.cancel()`, `.flush()`, `.pending()`) with a single `dispose()` call. For function components, prefer `useAsync`.
+
+```ts
+import { Async } from '@cascadiacollections/fluentui-compat';
+
+const async = new Async();
+const debouncedSave = async.debounce((value: string) => save(value), 250, { trailing: true });
+debouncedSave('hello');
+// Later: cancels all timers, RAF callbacks, throttles, and debounces
+async.dispose();
+```
+
+### `EventGroup`
+
+Centralized DOM event listener manager (`on`, `off`, `raise`, `declare`, `dispose`) suited for class components or non-React controllers. For function components, prefer `useOnEvent`.
+
+```ts
+import { EventGroup } from '@cascadiacollections/fluentui-compat';
+
+const events = new EventGroup(this);
+events.on(window, 'resize', handleResize);
+// Later:
+events.dispose();
+```
+
+### `memoizeFunction`, `createMemoizer`, & `resetMemoizations`
+
+WeakMap-backed memoization utilities with configurable cache caps and automatic garbage collection for object arguments.
+
+```ts
+import {
+  memoizeFunction,
+  createMemoizer,
+  resetMemoizations,
+} from '@cascadiacollections/fluentui-compat';
+
+const compute = memoizeFunction((a: number, b: string) => a * b.length, 100);
+const transform = createMemoizer((obj: { id: string }) => ({ ...obj, seen: true }));
+
+// Globally invalidate all memoizeFunction caches (e.g. between tests)
+resetMemoizations();
+```
+
+### `getWindow`
+
+Returns the `Window` for an optional DOM `Element` (via `ownerDocument.defaultView`), falling back to global `window`, or `undefined` in SSR/non-browser environments.
+
+```ts
+import { getWindow } from '@cascadiacollections/fluentui-compat';
+
+const win = getWindow();
+if (win) {
+  console.log(win.innerWidth);
+}
+```
+
+---
 
 ## Peer Dependencies
 
-This package requires the following peer dependencies:
-
-- `react` >= 16.14.0 < 20.0.0
-- `react-dom` >= 16.14.0 < 20.0.0
-- `@fluentui/react-icons` >= 2.0.0
-- `@fluentui/react-shared-contexts` >= 9.0.0
+- **Required**:
+  - `react` `>=16.14.0 <20.0.0`
+  - `react-dom` `>=16.14.0 <20.0.0`
+- **Optional** (declared in `peerDependenciesMeta` as optional — install only what you use):
+  - `@fluentui/react-components` `>=9.0.0` *(needed for `SmartFluentProvider` / `FluentProvider`)*
+  - `@fluentui/react-icons` `>=2.0.0` *(needed for `bundleIcon`)*
+  - `@fluentui/react-shared-contexts` `>=9.0.0` *(needed for `SmartFluentProvider` / `FluentThemeConsumer`)*
 
 ## License
 

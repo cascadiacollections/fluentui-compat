@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@cascadiacollections/fluentui-compat",
+      "comment": "Add useLatest, useMountedState, and useUnmount hooks; remove @fluentui/react-components runtime dependency from bundleIcon and add forwardRef + derived displayName; make SmartFluentProvider skip redundant nested providers while preserving ref/wrapper props and fix missing-theme root detection; accept RefObject and stabilize inline options in useOnEvent; switch useEventCallback to useIsomorphicLayoutEffect; fix disposed Async.debounce mutating shared NOOP; guard process.env checks for pure ESM browsers; add sideEffects: false, exports map, optional @fluentui peerDependencies, and resolve all API Extractor warnings.",
+      "type": "minor"
+    }
+  ],
+  "packageName": "@cascadiacollections/fluentui-compat",
+  "email": "706967+KevinTCoughlin@users.noreply.github.com"
+}

@@ -1,4 +1,5 @@
 import { getWindow } from './getWindow';
+import { isDev } from './env';
 
 declare function setTimeout(callback: Function, delay: number): number;
 declare function setInterval(callback: Function, delay: number): number;
@@ -90,8 +91,10 @@ class AsyncTimerManager {
 /**
  * Performance metrics interface for development-time monitoring.
  * Tracks usage patterns to help identify performance bottlenecks.
+ *
+ * @public
  */
-interface AsyncPerformanceMetrics {
+export interface AsyncPerformanceMetrics {
   /** Number of setTimeout calls made */
   timeoutCount: number;
 
@@ -116,8 +119,10 @@ const developmentMetrics = new WeakMap<Async, AsyncPerformanceMetrics>();
 
 /**
  * Options for throttle function behavior configuration.
+ *
+ * @public
  */
-interface ThrottleOptions {
+export interface ThrottleOptions {
   /** Whether to execute on the leading edge of the timeout (default: true) */
   leading?: boolean;
 
@@ -127,8 +132,10 @@ interface ThrottleOptions {
 
 /**
  * Options for debounce function behavior configuration.
+ *
+ * @public
  */
-interface DebounceOptions {
+export interface DebounceOptions {
   /** Whether to execute on the leading edge of the timeout (default: false) */
   leading?: boolean;
 
@@ -218,7 +225,7 @@ export class Async {
     this._onErrorHandler = onError;
 
     // Initialize performance tracking in development builds
-    if (process.env.NODE_ENV === 'development') {
+    if (isDev()) {
       developmentMetrics.set(this, {
         timeoutCount: 0,
         intervalCount: 0,
@@ -254,7 +261,7 @@ export class Async {
     this._timerManager.clearAllTimers();
 
     // Remove development metrics to prevent memory leaks
-    if (process.env.NODE_ENV === 'development') {
+    if (isDev()) {
       developmentMetrics.delete(this);
     }
   }
@@ -272,7 +279,7 @@ export class Async {
       return;
     }
     this._isDisposed = false;
-    if (process.env.NODE_ENV === 'development') {
+    if (isDev()) {
       developmentMetrics.set(this, {
         timeoutCount: 0,
         intervalCount: 0,
@@ -579,8 +586,8 @@ export class Async {
     options?: DebounceOptions,
   ): ICancelable<T> & T {
     if (this._isDisposed) {
-      // Return a fully functional no-op for disposed instances
-      const disposedNoOp = NOOP as ICancelable<T> & T;
+      // Return a fresh no-op function per call so the shared NOOP singleton is never mutated
+      const disposedNoOp = (() => undefined) as unknown as ICancelable<T> & T;
       disposedNoOp.cancel = NOOP;
       disposedNoOp.flush = (() => undefined) as () => ReturnType<T>;
       disposedNoOp.pending = () => false;
@@ -838,7 +845,7 @@ export class Async {
   private _incrementDevelopmentMetric(
     metricName: keyof AsyncPerformanceMetrics,
   ): void {
-    if (process.env.NODE_ENV === 'development') {
+    if (isDev()) {
       const metrics = developmentMetrics.get(this);
       if (metrics) {
         metrics[metricName]++;
@@ -856,7 +863,7 @@ export class Async {
   public getPerformanceMetrics():
     | (AsyncPerformanceMetrics & { activeTimers: number })
     | null {
-    if (process.env.NODE_ENV !== 'development') {
+    if (!isDev()) {
       return null;
     }
 

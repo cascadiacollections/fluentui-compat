@@ -1,5 +1,26 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
+exports[`importRewriteLoader snapshots should match snapshot for @fluentui/react-hooks rewrite 1`] = `
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📥 BEFORE (Original Import)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+import { useBoolean, useOnEvent, useSetTimeout, useUnmapped } from '@fluentui/react-hooks';
+
+🔄 REWRITES APPLIED
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+1. "@fluentui/react-hooks" → "@cascadiacollections/fluentui-compat"
+   Exports: useBoolean, useOnEvent, useSetTimeout
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📤 AFTER (Transformed Output)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+import { useBoolean, useOnEvent, useSetTimeout } from "@cascadiacollections/fluentui-compat";
+import { useUnmapped } from '@fluentui/react-hooks';
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+`;
+
 exports[`importRewriteLoader snapshots should match snapshot for JSX transformation 1`] = `
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -265,6 +286,26 @@ import FluentUI from '@fluentui/utilities';
 📤 AFTER (Transformed Output)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 import FluentUI from '@fluentui/utilities';
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+`;
+
+exports[`importRewriteLoader snapshots should match snapshot for expanded @fluentui/utilities rewrite 1`] = `
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📥 BEFORE (Original Import)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+import { EventGroup, memoizeFunction, getWindow, useIsomorphicLayoutEffect } from '@fluentui/utilities';
+
+🔄 REWRITES APPLIED
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+1. "@fluentui/utilities" → "@cascadiacollections/fluentui-compat"
+   Exports: EventGroup, memoizeFunction, getWindow, useIsomorphicLayoutEffect
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📤 AFTER (Transformed Output)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+import { EventGroup, memoizeFunction, getWindow, useIsomorphicLayoutEffect } from "@cascadiacollections/fluentui-compat";
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 `;

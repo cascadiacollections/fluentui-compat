@@ -2,6 +2,13 @@
 
 All notable changes to the `@cascadiacollections/fluentui-compat` monorepo are documented in this file.
 
+## [1.2.0] - 2026-12-21
+
+- Publishes fresh builds of all three `@cascadiacollections/*` packages to GitHub Packages (`https://npm.pkg.github.com`) and GitHub Releases, superseding the immutable pre-upgrade `1.1.0` entries on GitHub Packages:
+  - `@cascadiacollections/fluentui-compat@1.2.0`: `useLatest`, `useMountedState`, and `useUnmount` hooks; zero-dep `bundleIcon` with `forwardRef`/`memo`; `SmartFluentProvider`, `Async`, `EventGroup`, and `useOnEvent` fixes; modern `exports` and `sideEffects: false`.
+  - `@cascadiacollections/fluentui-compat-webpack-plugin@1.2.0`: unified `DEFAULT_MAPPINGS` (9 `@fluentui/utilities`, 11 `@fluentui/react-hooks` symbols) and `import type`/subpath preservation.
+  - `@cascadiacollections/eslint-plugin-fluentui-compat@1.2.0`: `no-direct-fluentui-utilities` prototype lookup fix and clean `exports` map.
+
 ## [1.1.0] - 2026-12-22
 
 ### `@cascadiacollections/fluentui-compat`

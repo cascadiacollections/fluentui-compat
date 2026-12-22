@@ -2,7 +2,7 @@
   "changes": [
     {
       "packageName": "@cascadiacollections/fluentui-compat-webpack-plugin",
-      "comment": "Release v1.1.0 via tag-triggered GitHub Packages and GitHub Release workflow.",
+      "comment": "Release v1.2.0 to publish fresh builds to GitHub Packages and GitHub Releases.",
       "type": "none"
     }
   ],

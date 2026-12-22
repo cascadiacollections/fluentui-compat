@@ -731,4 +731,64 @@ describe('EventGroup', () => {
       group.dispose();
     });
   });
+
+  describe('once option lifecycle', () => {
+    test('untracks a { once: true } listener after DOM dispatch so raise() does not call it again', () => {
+      const parent = { tag: 'owner' };
+      const group = new EventGroup(parent);
+      const target = document.createElement('div');
+      const seenThis: unknown[] = [];
+      const onceCb = jest.fn(function (this: unknown) {
+        seenThis.push(this);
+      });
+      const persistentCb = jest.fn();
+
+      group.on(target, 'click', onceCb, { once: true });
+      group.on(target, 'click', persistentCb);
+
+      target.click();
+      expect(onceCb).toHaveBeenCalledTimes(1);
+      expect(seenThis).toEqual([parent]);
+      expect(persistentCb).toHaveBeenCalledTimes(1);
+
+      group.raise('click');
+      expect(onceCb).toHaveBeenCalledTimes(1);
+      expect(persistentCb).toHaveBeenCalledTimes(2);
+      group.dispose();
+    });
+
+    test('removes a { once: true } listener from tracking and DOM after raise()', () => {
+      const group = new EventGroup();
+      const target = document.createElement('div');
+      const seenThis: unknown[] = [];
+      const onceCb = jest.fn(function (this: unknown) {
+        seenThis.push(this);
+      });
+
+      group.on(target, 'click', onceCb, { once: true });
+
+      group.raise('click', { step: 1 });
+      group.raise('click', { step: 2 });
+      target.click();
+
+      expect(onceCb).toHaveBeenCalledTimes(1);
+      expect(onceCb).toHaveBeenCalledWith({ step: 1 });
+      expect(seenThis).toEqual([target]);
+      group.dispose();
+    });
+
+    test('off() removes an unfired { once: true } listener', () => {
+      const group = new EventGroup();
+      const target = document.createElement('div');
+      const onceCb = jest.fn();
+
+      group.on(target, 'click', onceCb, { once: true });
+      group.off(target, 'click', onceCb);
+
+      target.click();
+      group.raise('click');
+      expect(onceCb).not.toHaveBeenCalled();
+      group.dispose();
+    });
+  });
 });

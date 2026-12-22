@@ -409,6 +409,50 @@ describe('Async', () => {
       expect(fn).toHaveBeenLastCalledWith('third');
       async.dispose();
     });
+
+    test('default wait=0 defers and coalesces synchronous calls onto a single trailing tick', () => {
+      const async = new Async();
+      const fn = jest.fn();
+      const debounced = async.debounce(fn);
+
+      debounced('first');
+      debounced('second');
+      debounced('third');
+
+      expect(fn).not.toHaveBeenCalled();
+      expect(debounced.pending()).toBe(true);
+
+      jest.advanceTimersByTime(0);
+
+      expect(fn).toHaveBeenCalledTimes(1);
+      expect(fn).toHaveBeenCalledWith('third');
+      expect(debounced.pending()).toBe(false);
+
+      // Can be cancelled before the 0ms timer runs.
+      debounced('cancelled');
+      expect(debounced.pending()).toBe(true);
+      debounced.cancel();
+      jest.advanceTimersByTime(0);
+      expect(fn).toHaveBeenCalledTimes(1);
+      async.dispose();
+    });
+
+    test('wait=0 with both leading and trailing disabled never invokes the callback', () => {
+      const async = new Async();
+      const fn = jest.fn();
+      const debounced = async.debounce(fn, 0, {
+        leading: false,
+        trailing: false,
+      });
+
+      debounced('ignored');
+      expect(fn).not.toHaveBeenCalled();
+      expect(debounced.pending()).toBe(false);
+
+      jest.advanceTimersByTime(100);
+      expect(fn).not.toHaveBeenCalled();
+      async.dispose();
+    });
   });
 
   describe('getPerformanceMetrics', () => {

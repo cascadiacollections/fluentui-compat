@@ -714,9 +714,11 @@ export class Async {
         timeSinceLastExecution >= maxWaitTime &&
         (debounceState.pendingTimeoutId !== null || !isUserCall);
 
-      // Execute immediately under various conditions
+      // Execute immediately under various conditions. A user call sets
+      // lastCallTime = currentTime (timeSinceLastCall === 0), so trailing
+      // expiration only applies when the scheduled timer fires.
       if (
-        timeSinceLastCall >= wait ||
+        (!isUserCall && enableTrailingExecution && timeSinceLastCall >= wait) ||
         hasMaxWaitExpired ||
         shouldExecuteImmediately
       ) {

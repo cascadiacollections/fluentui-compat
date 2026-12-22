@@ -36,7 +36,7 @@ The legacy `.NET 8` + DocFX + API Documenter pipeline has been replaced by a zer
 
 - Runs directly on Node 20+/24+ via `node site/build.mjs` (no `.NET` SDK or DocFX required).
 - Extracts public API documentation and TSDoc directly from the package sources alongside curated guides and articles in `blog/` and `blog-posts/`.
-- Outputs the static marketing and API reference site to `site/dist/`, deployed via `.github/workflows/docs.yml` (see [CUSTOM_DOMAIN.md](../../docs/CUSTOM_DOMAIN.md)).
+- Outputs the static marketing and API reference site to `site/dist/`, hosted on Cloudflare Pages at [https://fluentui-compat.cascadiacollections.com/](https://fluentui-compat.cascadiacollections.com/) and validated in CI via `.github/workflows/docs.yml` (see [CUSTOM_DOMAIN.md](../../docs/CUSTOM_DOMAIN.md)).
 
 ## Configuration Files
 

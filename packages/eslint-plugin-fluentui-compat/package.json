@@ -23,7 +23,7 @@
     "url": "git+https://github.com/cascadiacollections/fluentui-compat.git",
     "directory": "packages/eslint-plugin-fluentui-compat"
   },
-  "homepage": "https://cascadiacollections.github.io/fluentui-compat/",
+  "homepage": "https://fluentui-compat.cascadiacollections.com/",
   "keywords": [
     "eslint",
     "eslintplugin",

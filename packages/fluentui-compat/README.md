@@ -2,7 +2,7 @@
 
 > Performance-focused React 16–19 compatibility layer, hooks, and complementary utilities for Fluent UI React v8 → v9 migrations.
 
-📚 **[Full API Documentation](https://cascadiacollections.github.io/fluentui-compat/)** · 🌐 **[Custom Domain Cutover](../../docs/CUSTOM_DOMAIN.md)** · 📦 **[Monorepo Overview](../../README.md)**
+📚 **[Full API Documentation](https://fluentui-compat.cascadiacollections.com/)** · 🌐 **[Hosting & Domain](../../docs/CUSTOM_DOMAIN.md)** · 📦 **[Monorepo Overview](../../README.md)**
 
 ---
 

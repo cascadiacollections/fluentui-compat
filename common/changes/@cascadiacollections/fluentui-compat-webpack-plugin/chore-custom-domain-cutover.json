@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@cascadiacollections/fluentui-compat-webpack-plugin",
+      "comment": "Update homepage metadata and README links to https://fluentui-compat.cascadiacollections.com/.",
+      "type": "none"
+    }
+  ],
+  "packageName": "@cascadiacollections/fluentui-compat-webpack-plugin",
+  "email": "706967+KevinTCoughlin@users.noreply.github.com"
+}

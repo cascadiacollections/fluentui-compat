@@ -8,7 +8,7 @@
 
 Built and maintained by [Cascadia Collections](https://cascadiacollections.com).
 
-📚 **[Documentation & API Reference](https://cascadiacollections.github.io/fluentui-compat/)** · 🌐 **[Custom Domain Cutover (`fluentui-compat.cascadiacollections.com`)](./docs/CUSTOM_DOMAIN.md)** · 📦 **[Monorepo Guide](./MONOREPO.md)**
+📚 **[Documentation & API Reference](https://fluentui-compat.cascadiacollections.com/)** · 🌐 **[Hosting & Domain](./docs/CUSTOM_DOMAIN.md)** · 📦 **[Monorepo Guide](./MONOREPO.md)**
 
 ---
 
@@ -197,8 +197,8 @@ See the [ESLint plugin README](./packages/eslint-plugin-fluentui-compat/README.m
 
 ## Documentation & Site
 
-- **Live Documentation**: [https://cascadiacollections.github.io/fluentui-compat/](https://cascadiacollections.github.io/fluentui-compat/)
-- **Custom Domain Cutover**: See [docs/CUSTOM_DOMAIN.md](./docs/CUSTOM_DOMAIN.md) for Cloudflare Pages / GitHub Pages setup on `https://fluentui-compat.cascadiacollections.com`.
+- **Live Documentation**: [https://fluentui-compat.cascadiacollections.com/](https://fluentui-compat.cascadiacollections.com/)
+- **Hosting & Custom Domain**: Deployed on Cloudflare Pages — see [docs/CUSTOM_DOMAIN.md](./docs/CUSTOM_DOMAIN.md) for deployment and domain details.
 - **Site Generator**: Built with a zero-dependency Node.js script (`node site/build.mjs` → `site/dist/`) that extracts live TSDoc from package sources alongside guides and blog posts.
 
 ---

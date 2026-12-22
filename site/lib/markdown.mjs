@@ -12,10 +12,29 @@ export function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
+function stripHtmlTags(input) {
+  let out = '';
+  let inTag = false;
+  for (let i = 0; i < input.length; i++) {
+    const ch = input[i];
+    if (ch === '<') {
+      inTag = true;
+      continue;
+    }
+    if (ch === '>') {
+      inTag = false;
+      continue;
+    }
+    if (!inTag) {
+      out += ch;
+    }
+  }
+  return out;
+}
+
 export function slugify(text) {
-  return String(text ?? '')
+  return stripHtmlTags(String(text ?? ''))
     .toLowerCase()
-    .replace(/<[^>]*>/g, '')
     .replace(/`([^`]+)`/g, '$1')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '') || 'section';

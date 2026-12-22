@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@cascadiacollections/fluentui-compat",
+      "comment": "Enforce dispose and revive state in Async.debounce and Async.throttle, respect off() and dispose() during EventGroup.raise(), untrack and detach { once: true } listeners in EventGroup after first delivery, and track ref.current changes cleanly in useOnEvent.",
+      "type": "patch"
+    }
+  ],
+  "packageName": "@cascadiacollections/fluentui-compat",
+  "email": "706967+KevinTCoughlin@users.noreply.github.com"
+}

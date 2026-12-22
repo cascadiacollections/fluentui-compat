@@ -475,20 +475,34 @@ export class EventGroup {
       return this;
     }
 
-    // Process all event records
-    for (const records of this._eventRecords.values()) {
+    // Snapshot matching records before invoking callbacks so listeners added
+    // during raise() are not called re-entrantly, and check live membership
+    // before each call so off() or dispose() inside a listener takes effect.
+    const snapshot: Array<[string, IEventRecord]> = [];
+    for (const [key, records] of this._eventRecords.entries()) {
       for (const record of records) {
         if (record.eventName === eventName) {
-          try {
-            record.callback.call(record.target, eventArgs);
-          } catch (error) {
-            if (isDev()) {
-              console.error(
-                `EventGroup: Error raising event "${eventName}":`,
-                error,
-              );
-            }
-          }
+          snapshot.push([key, record]);
+        }
+      }
+    }
+
+    for (const [key, record] of snapshot) {
+      if (this._isDisposed) {
+        break;
+      }
+      const current = this._eventRecords.get(key);
+      if (!current || !current.includes(record)) {
+        continue;
+      }
+      try {
+        record.callback.call(record.target, eventArgs);
+      } catch (error) {
+        if (isDev()) {
+          console.error(
+            `EventGroup: Error raising event "${eventName}":`,
+            error,
+          );
         }
       }
     }

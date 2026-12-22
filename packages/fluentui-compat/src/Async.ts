@@ -748,12 +748,16 @@ export class Async {
     };
 
     /**
-     * Cancels any pending execution of the debounced function.
+     * Cancels any pending execution of the debounced function and resets the
+     * debounce burst window so the next call starts fresh.
      */
     const cancelExecution = (): void => {
       if (isPending()) {
         markFunctionExecuted(performance.now());
       }
+      debounceState.lastCallTime = -Infinity;
+      debounceState.lastExecutionTime = performance.now();
+      debounceState.lastArguments = EMPTY_ARRAY;
     };
 
     /**

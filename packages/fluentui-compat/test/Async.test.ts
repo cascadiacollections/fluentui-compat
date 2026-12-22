@@ -353,6 +353,62 @@ describe('Async', () => {
       expect(fn).toHaveBeenCalledTimes(1);
       async.dispose();
     });
+
+    test('cancel resets the debounce burst so a subsequent leading call runs immediately', () => {
+      const async = new Async();
+      const fn = jest.fn();
+      const debounced = async.debounce(fn, 100, {
+        leading: true,
+        trailing: true,
+      });
+
+      debounced('first');
+      expect(fn).toHaveBeenCalledTimes(1);
+      expect(fn).toHaveBeenLastCalledWith('first');
+
+      jest.advanceTimersByTime(20);
+      debounced('pending');
+      debounced.cancel();
+
+      jest.advanceTimersByTime(10);
+      debounced('after-cancel');
+      expect(fn).toHaveBeenCalledTimes(2);
+      expect(fn).toHaveBeenLastCalledWith('after-cancel');
+
+      // Cancelling when nothing is pending also resets the leading cooldown window.
+      jest.advanceTimersByTime(10);
+      debounced.cancel();
+      jest.advanceTimersByTime(10);
+      debounced('after-idle-cancel');
+      expect(fn).toHaveBeenCalledTimes(3);
+      expect(fn).toHaveBeenLastCalledWith('after-idle-cancel');
+
+      async.dispose();
+    });
+
+    test('cancel resets maxWait burst timing for subsequent calls', () => {
+      const async = new Async();
+      const fn = jest.fn();
+      const debounced = async.debounce(fn, 100, { maxWait: 150 });
+
+      debounced('first');
+      jest.advanceTimersByTime(50);
+      debounced.cancel();
+
+      // New burst starts at t=90; maxWait should not fire until t=240 (150ms after t=90),
+      // not t=200 (150ms after the cancel at t=50).
+      jest.advanceTimersByTime(40);
+      debounced('second');
+      jest.advanceTimersByTime(60);
+      debounced('third');
+      jest.advanceTimersByTime(60);
+      expect(fn).not.toHaveBeenCalled();
+
+      jest.advanceTimersByTime(30);
+      expect(fn).toHaveBeenCalledTimes(1);
+      expect(fn).toHaveBeenLastCalledWith('third');
+      async.dispose();
+    });
   });
 
   describe('getPerformanceMetrics', () => {

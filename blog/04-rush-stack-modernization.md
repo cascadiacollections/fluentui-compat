@@ -526,7 +526,7 @@ With Rush Stack as our foundation, we're set up for:
 
 - **Additional packages**: Easy to add new utilities to the monorepo
 - **Plugin architecture**: Support for community-contributed plugins
-- **Documentation site**: Auto-generated docs published to GitHub Pages
+- **Documentation site**: Auto-generated docs published to Cloudflare Pages
 - **Automated releases**: Rush handles versioning and npm publishing
 - **Community contributions**: Clear processes make contributing easier
 
@@ -560,7 +560,7 @@ In our final post, we'll explore the **fluentui-compat-webpack-plugin**:
 - **API Extractor**: https://api-extractor.com/
 - **Heft**: https://rushstack.io/pages/heft/overview/
 - **fluentui-compat**: https://github.com/cascadiacollections/fluentui-compat
-- **API Documentation**: https://cascadiacollections.github.io/fluentui-compat/
+- **API Documentation**: https://fluentui-compat.cascadiacollections.com/
 
 ---
 

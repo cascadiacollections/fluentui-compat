@@ -1,13 +1,12 @@
-name: Deploy Documentation Site
+name: Validate Documentation Site
 
-# Builds the static marketing & API documentation site from `site/build.mjs`
-# into `site/dist` using pure Node.js (no .NET, DocFX, or Rush install needed)
-# and deploys it to GitHub Pages.
+# Validates the static marketing & API documentation site build (`site/build.mjs`
+# -> `site/dist`) using pure Node.js (no .NET, DocFX, or Rush install needed).
 #
-# Uses `steps.pages.outputs.base_url` so the exact same workflow deploys cleanly
-# to `https://cascadiacollections.github.io/fluentui-compat/` today and switches
-# automatically to `https://fluentui-compat.cascadiacollections.com/` once the
-# custom domain is configured (see docs/CUSTOM_DOMAIN.md).
+# Production and preview deployments are handled by Cloudflare Pages
+# (`fluentui-compat` -> https://fluentui-compat.cascadiacollections.com/).
+# GitHub Pages deployment was removed to avoid a duplicate published copy
+# (see docs/CUSTOM_DOMAIN.md).
 on:
   push:
     branches: [ "main" ]
@@ -15,20 +14,16 @@ on:
     branches: [ "main" ]
   workflow_dispatch:
 
-# Least privilege: read-only by default. Only the deploy job mints the OIDC
-# token and writes to the Pages environment.
 permissions:
   contents: read
 
-# One Pages deploy at a time; never cancel an in-flight publish on main.
 concurrency:
-  group: pages-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   validate:
-    name: Build Documentation Site (Validation)
-    if: github.event_name == 'pull_request'
+    name: Build Documentation Site
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -44,92 +39,14 @@ jobs:
         with:
           node-version: 24
 
-      - name: Build site (custom domain root)
+      - name: Build and verify documentation site
         env:
           SITE_URL: https://fluentui-compat.cascadiacollections.com/
+          BASE_PATH: /
         run: |
           set -eu
           node site/build.mjs
           for f in index.html api/index.html guides/index.html blog/index.html 404.html _headers robots.txt sitemap.xml; do
             test -s "site/dist/$f" || { echo "missing site/dist/$f"; exit 1; }
           done
-
-      - name: Build site (GitHub Pages subpath)
-        env:
-          SITE_URL: https://cascadiacollections.github.io/fluentui-compat/
-        run: |
-          set -eu
-          node site/build.mjs
-          for f in index.html api/index.html guides/index.html blog/index.html 404.html _headers robots.txt sitemap.xml; do
-            test -s "site/dist/$f" || { echo "missing site/dist/$f"; exit 1; }
-          done
-
-  build:
-    name: Build Documentation Site
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      pages: read
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 24
-
-      - name: Configure Pages
-        id: pages
-        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
-
-      - name: Build documentation site
-        env:
-          SITE_URL: ${{ steps.pages.outputs.base_url || 'https://cascadiacollections.github.io/fluentui-compat/' }}
-        run: |
-          set -eu
-          echo "Building site for: $SITE_URL"
-          node site/build.mjs
-          for f in index.html api/index.html guides/index.html blog/index.html 404.html _headers robots.txt sitemap.xml; do
-            test -s "site/dist/$f" || { echo "missing site/dist/$f"; exit 1; }
-          done
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        with:
-          path: site/dist
-
-  deploy:
-    name: Deploy to GitHub Pages
-    needs: build
-    if: github.event_name != 'pull_request' && needs.build.result == 'success'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        continue-on-error: true
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
-
-      - name: Wait for Pages artifact listing
-        if: steps.deployment.outcome == 'failure' && steps.deployment.outputs.page_url == ''
-        run: sleep 20
-
-      - name: Deploy to GitHub Pages (retry)
-        id: deployment_retry
-        if: steps.deployment.outcome == 'failure' && steps.deployment.outputs.page_url == ''
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
-
-      - name: Require a successful Pages deploy
-        if: steps.deployment.outcome == 'failure' && steps.deployment_retry.outcome != 'success'
-        run: exit 1
+          grep -q "https://fluentui-compat.cascadiacollections.com/sitemap.xml" site/dist/robots.txt

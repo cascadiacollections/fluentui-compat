@@ -2,7 +2,7 @@
 
 A Webpack 4 & 5 plugin that automatically rewrites imports from Fluent UI packages (`@fluentui/utilities` and `@fluentui/react-hooks`) to their performance-optimized equivalents in `@cascadiacollections/fluentui-compat`.
 
-📚 **[Full Documentation](https://cascadiacollections.github.io/fluentui-compat/)** · 📦 **[Monorepo Overview](../../README.md)**
+📚 **[Full Documentation](https://fluentui-compat.cascadiacollections.com/)** · 📦 **[Monorepo Overview](../../README.md)**
 
 ---
 

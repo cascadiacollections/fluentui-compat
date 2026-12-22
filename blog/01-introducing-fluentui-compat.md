@@ -67,7 +67,7 @@ The project includes:
 
 - **DevContainer support** for instant development environment setup
 - **GitHub Copilot integration** for AI-assisted development
-- **Automatic API documentation** published to GitHub Pages
+- **Automatic API documentation** published to Cloudflare Pages
 - **Change file enforcement** via Rush for proper version management
 
 ## Real-World Use Cases
@@ -123,7 +123,7 @@ For automatic import rewriting during bundling:
 npm install --save-dev @cascadiacollections/fluentui-compat-webpack-plugin
 ```
 
-Check out the [full API documentation](https://cascadiacollections.github.io/fluentui-compat/) for detailed guides and examples.
+Check out the [full API documentation](https://fluentui-compat.cascadiacollections.com/) for detailed guides and examples.
 
 ## What's Next?
 
@@ -139,7 +139,7 @@ In upcoming posts, we'll dive deeper into:
 fluentui-compat is open source (MIT licensed) and available on GitHub. We welcome contributions, bug reports, and feature requests from the community.
 
 📦 **GitHub**: [cascadiacollections/fluentui-compat](https://github.com/cascadiacollections/fluentui-compat)  
-📚 **Documentation**: [https://cascadiacollections.github.io/fluentui-compat/](https://cascadiacollections.github.io/fluentui-compat/)  
+📚 **Documentation**: [https://fluentui-compat.cascadiacollections.com/](https://fluentui-compat.cascadiacollections.com/)  
 💬 **Issues & Discussions**: Open on GitHub
 
 ---

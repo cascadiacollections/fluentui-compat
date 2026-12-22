@@ -101,7 +101,7 @@ Substack supports markdown code blocks. Use triple backticks with language:
 #### Links
 All GitHub links should be clickable:
 - [fluentui-compat on GitHub](https://github.com/cascadiacollections/fluentui-compat)
-- [API Documentation](https://cascadiacollections.github.io/fluentui-compat/)
+- [API Documentation](https://fluentui-compat.cascadiacollections.com/)
 
 #### Images
 Consider adding these visuals to enhance posts:

@@ -612,7 +612,7 @@ Whether you're upgrading to React 19, optimizing performance, or modernizing you
 
 - **Plugin Documentation**: [GitHub](https://github.com/cascadiacollections/fluentui-compat/tree/main/packages/fluentui-compat-webpack-plugin)
 - **Examples**: [Configuration Examples](https://github.com/cascadiacollections/fluentui-compat/tree/main/packages/fluentui-compat-webpack-plugin/examples)
-- **API Documentation**: [https://cascadiacollections.github.io/fluentui-compat/](https://cascadiacollections.github.io/fluentui-compat/)
+- **API Documentation**: [https://fluentui-compat.cascadiacollections.com/](https://fluentui-compat.cascadiacollections.com/)
 - **Report Issues**: [GitHub Issues](https://github.com/cascadiacollections/fluentui-compat/issues)
 
 ---

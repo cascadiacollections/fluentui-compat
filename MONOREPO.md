@@ -84,11 +84,11 @@ You can also invoke `rushx test` from inside any package folder.
 # Build static marketing & API reference site into site/dist/
 node site/build.mjs
 
-# Build with explicit URL/base path (e.g. GitHub Pages subpath)
-SITE_URL=https://cascadiacollections.github.io/fluentui-compat/ node site/build.mjs
+# Build with explicit URL/base path override if needed
+SITE_URL=https://fluentui-compat.cascadiacollections.com/ node site/build.mjs
 ```
 
-See [docs/CUSTOM_DOMAIN.md](./docs/CUSTOM_DOMAIN.md) for deployment and custom-domain cutover instructions (`https://fluentui-compat.cascadiacollections.com`).
+See [docs/CUSTOM_DOMAIN.md](./docs/CUSTOM_DOMAIN.md) for Cloudflare Pages hosting and custom-domain details (`https://fluentui-compat.cascadiacollections.com/`).
 
 ### Clean Build Outputs
 

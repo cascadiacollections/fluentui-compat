@@ -28,7 +28,7 @@ These instructions apply to the entire **fluentui-compat** repository and all pa
   - `packages/eslint-plugin-fluentui-compat/` (`@cascadiacollections/eslint-plugin-fluentui-compat`) — ESLint plugin with autofixable rules encouraging `@cascadiacollections/fluentui-compat` imports
 - **Documentation & Marketing Site**:
   - `site/` — Zero-dependency pure-Node static site generator (`node site/build.mjs` → `site/dist/`)
-  - `docs/CUSTOM_DOMAIN.md` — Hosting and custom-domain cutover runbook (`fluentui-compat.cascadiacollections.com`)
+  - `docs/CUSTOM_DOMAIN.md` — Cloudflare Pages hosting and custom-domain documentation (`https://fluentui-compat.cascadiacollections.com/`)
 
 ### Build System & Tooling
 
@@ -114,11 +114,11 @@ rush change --verify
 
 ### Static Site (`site/`)
 - Pure Node.js (`site/build.mjs`), zero external runtime dependencies
-- Supports `SITE_URL` and `BASE_PATH` env vars so `site/dist/` works identically on GitHub Pages subpath (`https://cascadiacollections.github.io/fluentui-compat/`) and the custom domain (`https://fluentui-compat.cascadiacollections.com`)
+- Supports `SITE_URL` and `BASE_PATH` env vars (defaulting to `https://fluentui-compat.cascadiacollections.com/` with `BASE_PATH=/`) so `site/dist/` works on Cloudflare Pages and custom subpaths
 
 ## Documentation
 
-- **Live Documentation Site**: Currently hosted on GitHub Pages at `https://cascadiacollections.github.io/fluentui-compat/` (see `docs/CUSTOM_DOMAIN.md` for `https://fluentui-compat.cascadiacollections.com` cutover).
+- **Live Documentation Site**: Hosted on Cloudflare Pages at `https://fluentui-compat.cascadiacollections.com/` (see `docs/CUSTOM_DOMAIN.md`).
 - **Site Build Pipeline**: `node site/build.mjs` → `site/dist/` (replaces legacy `.NET 8` + DocFX).
 - **Package READMEs**: Keep root `README.md`, package READMEs, `MONOREPO.md`, and `COMPLEMENTARY_APIS.md` synchronized with actual exports and `@cascadiacollections/*` scoped package names (published to GitHub Packages `https://npm.pkg.github.com`).
 

@@ -596,7 +596,7 @@ Ready to eliminate memory leaks from your React apps?
 npm install @cascadiacollections/fluentui-compat
 ```
 
-Check out the [full API documentation](https://cascadiacollections.github.io/fluentui-compat/) for more details.
+Check out the [full API documentation](https://fluentui-compat.cascadiacollections.com/) for more details.
 
 ---
 

@@ -286,7 +286,7 @@ Ready to optimize your icon performance?
 npm install @cascadiacollections/fluentui-compat
 ```
 
-Check out the [full API documentation](https://cascadiacollections.github.io/fluentui-compat/) for more examples and advanced patterns.
+Check out the [full API documentation](https://fluentui-compat.cascadiacollections.com/) for more examples and advanced patterns.
 
 ---
 

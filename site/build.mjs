@@ -7,7 +7,6 @@
  *
  * Environment variables:
  *   SITE_URL   Canonical base URL (default: https://fluentui-compat.cascadiacollections.com)
- *              Works directly with GitHub Actions `steps.pages.outputs.base_url`.
  *   BASE_PATH  Optional URL path prefix (default: pathname derived from SITE_URL, e.g. "/" or "/fluentui-compat/").
  *
  * Output:
@@ -111,7 +110,12 @@ function loadArticles() {
       const rendered = renderMarkdown(raw, {
         stripTitle: true,
         rewriteLink: (href) => {
-          if (href === 'https://cascadiacollections.github.io/fluentui-compat/') {
+          if (
+            href === 'https://cascadiacollections.github.io/fluentui-compat/' ||
+            href === 'https://cascadiacollections.github.io/fluentui-compat' ||
+            href === 'https://fluentui-compat.cascadiacollections.com/' ||
+            href === 'https://fluentui-compat.cascadiacollections.com'
+          ) {
             return '../../api/';
           }
           if (/^\.?\/*README\.md$/i.test(href)) {
@@ -349,7 +353,7 @@ function main() {
     })
   );
 
-  // 6. SEO, PWA, Cloudflare Pages & GitHub Pages support files
+  // 6. SEO, PWA, and Cloudflare Pages support files
   writeOut('robots.txt', buildRobots(siteUrl));
   writeOut('sitemap.xml', buildSitemap(siteUrl, routes));
   writeOut('site.webmanifest', buildWebManifest());

@@ -1,7 +1,7 @@
 /**
  * Shared HTML shell, metadata, header, and footer for fluentui-compat site.
  * Harmonizes with https://cascadiacollections.com/ while supporting both
- * subpath (GitHub Pages) and root-domain (Cloudflare Pages / custom subdomain) hosting.
+ * optional subpath prefixes and root-domain (Cloudflare Pages / custom subdomain) hosting.
  */
 
 import { escapeHtml } from './markdown.mjs';

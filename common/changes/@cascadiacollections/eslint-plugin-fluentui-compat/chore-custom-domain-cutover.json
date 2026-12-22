@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@cascadiacollections/eslint-plugin-fluentui-compat",
+      "comment": "Update homepage metadata and README links to https://fluentui-compat.cascadiacollections.com/.",
+      "type": "none"
+    }
+  ],
+  "packageName": "@cascadiacollections/eslint-plugin-fluentui-compat",
+  "email": "KevinTCoughlin@users.noreply.github.com"
+}

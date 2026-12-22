@@ -274,7 +274,7 @@ rush change --verify
 - [Rush.js Documentation](https://rushjs.io/)
 - [DevContainers Documentation](https://code.visualstudio.com/docs/devcontainers/containers)
 - [GitHub Copilot Documentation](https://docs.github.com/en/copilot)
-- [Project Documentation](https://cascadiacollections.github.io/fluentui-compat/)
+- [Project Documentation](https://fluentui-compat.cascadiacollections.com/)
 - [Contributing Guide](../CONTRIBUTING.md)
 
 ## Getting Help

@@ -1,4 +1,5 @@
-import { renderHook } from '@testing-library/react';
+import React from 'react';
+import { render, renderHook } from '@testing-library/react';
 import { useOnEvent } from '../src/useOnEvent';
 
 describe('useOnEvent', () => {
@@ -292,5 +293,76 @@ describe('useOnEvent', () => {
     expect(addEventListenerSpy).toHaveBeenCalledTimes(1);
 
     addEventListenerSpy.mockRestore();
+  });
+
+  it('attaches listener when a ref target mounts on a later render', () => {
+    const handler = jest.fn();
+
+    function ConditionalRef({ show }: { show: boolean }) {
+      const ref = React.useRef<HTMLButtonElement>(null);
+      useOnEvent(ref, 'click', handler);
+      return show ? <button ref={ref}>Click</button> : null;
+    }
+
+    const { rerender, getByRole } = render(<ConditionalRef show={false} />);
+    rerender(<ConditionalRef show />);
+
+    getByRole('button').click();
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+
+  it('moves listener when a ref target swaps elements and detaches when it unmounts', () => {
+    const handler = jest.fn();
+
+    function SwappingRef({ mode }: { mode: 'a' | 'b' | 'none' }) {
+      const ref = React.useRef<HTMLButtonElement>(null);
+      useOnEvent(ref, 'click', handler);
+      if (mode === 'none') {
+        return null;
+      }
+      return (
+        <button key={mode} ref={ref}>
+          {mode}
+        </button>
+      );
+    }
+
+    const { rerender, getByRole } = render(<SwappingRef mode="a" />);
+    const first = getByRole('button');
+    first.click();
+    expect(handler).toHaveBeenCalledTimes(1);
+
+    rerender(<SwappingRef mode="b" />);
+    const second = getByRole('button');
+    expect(second).not.toBe(first);
+
+    first.click();
+    expect(handler).toHaveBeenCalledTimes(1);
+
+    second.click();
+    expect(handler).toHaveBeenCalledTimes(2);
+
+    rerender(<SwappingRef mode="none" />);
+    second.click();
+    expect(handler).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not re-register a ref target listener across unrelated re-renders', () => {
+    const handler = jest.fn();
+
+    function OnceRef({ count }: { count: number }) {
+      const ref = React.useRef<HTMLButtonElement>(null);
+      useOnEvent(ref, 'click', handler, { once: true });
+      return <button ref={ref}>{count}</button>;
+    }
+
+    const { rerender, getByRole } = render(<OnceRef count={0} />);
+    const button = getByRole('button');
+    button.click();
+    expect(handler).toHaveBeenCalledTimes(1);
+
+    rerender(<OnceRef count={1} />);
+    button.click();
+    expect(handler).toHaveBeenCalledTimes(1);
   });
 });

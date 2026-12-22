@@ -22,6 +22,11 @@ describe('extractWorkspaceApi', () => {
     assert.equal(api.counts.eslintRules, 4);
   });
 
+  it('preserves the declared type of useIsomorphicLayoutEffect', () => {
+    const hook = api.core.items.find((item) => item.name === 'useIsomorphicLayoutEffect');
+    assert.equal(hook.signatures[0], 'const useIsomorphicLayoutEffect: typeof React.useEffect');
+  });
+
   it('preserves full generic signatures when constraints contain arrow function types', () => {
     const memoize = api.core.items.find((item) => item.name === 'memoizeFunction');
     assert.ok(memoize, 'memoizeFunction should be extracted');

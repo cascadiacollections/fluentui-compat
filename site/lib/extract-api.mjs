@@ -622,7 +622,10 @@ function extractSymbolFromFile(filePath, exportName, isTypeExport) {
     const tail = source.slice(constMatch.index);
     let sig = `const ${exportName}`;
     const eqIdx = tail.indexOf('=');
-    if (eqIdx !== -1) {
+    const annotation = tail.slice(constMatch[0].length, eqIdx).trim();
+    if (/^:\s*typeof\s+[\w$]+(?:\.[\w$]+)*$/.test(annotation)) {
+      sig = normalizeSignature(`const ${exportName}${annotation}`);
+    } else if (eqIdx !== -1) {
       const rhs = tail.slice(eqIdx + 1).trimStart();
       if (rhs.startsWith('React.forwardRef<')) {
         const g = extractBalanced(rhs, 'React.forwardRef'.length, '<', '>');

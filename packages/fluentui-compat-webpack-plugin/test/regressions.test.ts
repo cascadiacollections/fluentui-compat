@@ -171,4 +171,49 @@ describe('importRewriteLoader edge cases', () => {
     const source = `const x = <any>window;`;
     expect(runLoader(source)).toBe(source);
   });
+
+  test('applies multiple mappings sharing the same source package in loader and resolver', () => {
+    const multiMappings: ImportMapping[] = [
+      {
+        from: '@fluentui/utilities',
+        to: '@cascadiacollections/fluentui-compat',
+        exports: { Async: 'Async' },
+      },
+      {
+        from: '@fluentui/utilities',
+        to: '@custom/events-compat',
+        exports: { EventGroup: 'EventGroup' },
+      },
+      {
+        from: '@fluentui/utilities/lib/memoize',
+        to: '@custom/memoize-compat',
+      },
+    ];
+
+    const code = runLoader(
+      `import { Async, EventGroup, css } from '@fluentui/utilities';`,
+      { mappings: multiMappings },
+    );
+    expect(importedFrom(code)).toEqual({
+      Async: '@cascadiacollections/fluentui-compat',
+      EventGroup: '@custom/events-compat',
+      css: '@fluentui/utilities',
+    });
+
+    const resolve = resolveHook(
+      new FluentUICompatPlugin({ mappings: multiMappings }),
+    );
+    expect(resolve('@fluentui/utilities/lib/Async')).toBe(
+      '@cascadiacollections/fluentui-compat',
+    );
+    expect(resolve('@fluentui/utilities/lib/EventGroup')).toBe(
+      '@custom/events-compat',
+    );
+    expect(resolve('@fluentui/utilities/lib/memoize')).toBe(
+      '@custom/memoize-compat',
+    );
+    expect(resolve('@fluentui/utilities/lib/css')).toBe(
+      '@fluentui/utilities/lib/css',
+    );
+  });
 });

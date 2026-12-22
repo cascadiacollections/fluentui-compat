@@ -172,7 +172,7 @@ export class FluentUICompatPlugin implements WebpackPlugin {
       }
 
       if (request === mapping.from) {
-        return request;
+        continue;
       }
 
       // Submodule import (e.g., '@fluentui/utilities/lib/Async')
@@ -183,7 +183,6 @@ export class FluentUICompatPlugin implements WebpackPlugin {
           return mapping.to;
         }
       }
-      return request;
     }
 
     return request;

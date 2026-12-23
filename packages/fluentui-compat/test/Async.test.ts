@@ -322,6 +322,96 @@ describe('Async', () => {
         iframe.remove();
       }
     });
+
+    test('tracks and cancels frames independently per window when IDs collide', () => {
+      const iframe = document.createElement('iframe');
+      document.body.appendChild(iframe);
+      const origRaf = window.requestAnimationFrame;
+      const origCaf = window.cancelAnimationFrame;
+      try {
+        const frameWindow = iframe.contentWindow!;
+        const frameElement = frameWindow.document.createElement('div');
+
+        const mainCallbacks = new Map<number, FrameRequestCallback>();
+        const frameCallbacks = new Map<number, FrameRequestCallback>();
+
+        // Both windows allocate frame ID 1 independently, as real browsers do.
+        window.requestAnimationFrame = jest.fn((cb: FrameRequestCallback) => {
+          mainCallbacks.set(1, cb);
+          return 1;
+        });
+        window.cancelAnimationFrame = jest.fn((id: number) => {
+          mainCallbacks.delete(id);
+        });
+        (frameWindow as any).requestAnimationFrame = jest.fn(
+          (cb: FrameRequestCallback) => {
+            frameCallbacks.set(1, cb);
+            return 1;
+          },
+        );
+        (frameWindow as any).cancelAnimationFrame = jest.fn((id: number) => {
+          frameCallbacks.delete(id);
+        });
+
+        // 1. dispose() must cancel frames from both windows, not only the last one registered.
+        const asyncDispose = new Async();
+        const mainDisposedCb = jest.fn();
+        const frameDisposedCb = jest.fn();
+        asyncDispose.requestAnimationFrame(mainDisposedCb);
+        asyncDispose.requestAnimationFrame(frameDisposedCb, frameElement);
+        asyncDispose.dispose();
+
+        expect(mainCallbacks.size).toBe(0);
+        expect(frameCallbacks.size).toBe(0);
+
+        // 2. cancelAnimationFrame(id, targetElement) must cancel only the target window's frame.
+        const asyncCancel = new Async();
+        const mainCb = jest.fn();
+        const frameCb = jest.fn();
+        const mainId = asyncCancel.requestAnimationFrame(mainCb);
+        const frameId = asyncCancel.requestAnimationFrame(
+          frameCb,
+          frameElement,
+        );
+        expect(mainId).toBe(1);
+        expect(frameId).toBe(1);
+
+        asyncCancel.cancelAnimationFrame(frameId, frameElement);
+        expect(frameCallbacks.size).toBe(0);
+        expect(mainCallbacks.size).toBe(1);
+
+        mainCallbacks.get(1)?.(0);
+        expect(mainCb).toHaveBeenCalledTimes(1);
+        expect(frameCb).not.toHaveBeenCalled();
+        asyncCancel.dispose();
+      } finally {
+        window.requestAnimationFrame = origRaf;
+        window.cancelAnimationFrame = origCaf;
+        iframe.remove();
+      }
+    });
+
+    test('clears fallback timeout even when cancelAnimationFrame is defined', () => {
+      const origRaf = window.requestAnimationFrame;
+      const origCaf = window.cancelAnimationFrame;
+      const cancelRafSpy = jest.fn();
+      (window as any).requestAnimationFrame = undefined;
+      (window as any).cancelAnimationFrame = cancelRafSpy;
+      try {
+        const async = new Async();
+        const cancelled = jest.fn();
+        const id = async.requestAnimationFrame(cancelled);
+        async.cancelAnimationFrame(id);
+
+        jest.advanceTimersByTime(50);
+        expect(cancelled).not.toHaveBeenCalled();
+        expect(cancelRafSpy).not.toHaveBeenCalled();
+        async.dispose();
+      } finally {
+        window.requestAnimationFrame = origRaf;
+        window.cancelAnimationFrame = origCaf;
+      }
+    });
   });
 
   describe('debounce', () => {

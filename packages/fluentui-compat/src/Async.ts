@@ -217,6 +217,19 @@ export class Async {
   /** Window cache time-to-live in milliseconds */
   private static readonly WINDOW_CACHE_TTL_MS = 1000;
 
+  /** Per-window numeric IDs so RAF IDs from different windows (e.g. iframes) never collide */
+  private static readonly _windowIds = new WeakMap<Window, number>();
+  private static _nextWindowId = 0;
+
+  private static _getWindowId(win: Window): number {
+    let id = Async._windowIds.get(win);
+    if (id === undefined) {
+      id = ++Async._nextWindowId;
+      Async._windowIds.set(win, id);
+    }
+    return id;
+  }
+
   /**
    * Creates a new Async instance.
    *
@@ -815,14 +828,16 @@ export class Async {
       return 0;
     }
 
+    const windowId = Async._getWindowId(windowContext);
     let nativeFrameId: number;
+    let timerKey = '';
 
     /**
      * Wrapper function that handles cleanup and error management for animation frames.
      */
     const wrappedAnimationCallback = (): void => {
       // Clean up tracking immediately after execution
-      this._timerManager.forgetTimer('r' + nativeFrameId);
+      this._timerManager.forgetTimer(timerKey);
 
       try {
         callback.call(this._parent);
@@ -833,14 +848,17 @@ export class Async {
 
     // Use native requestAnimationFrame if available, otherwise fall back to setTimeout
     // 16ms ≈ 60fps for smooth animation fallback
-    nativeFrameId = windowContext.requestAnimationFrame
+    const useNativeRaf =
+      typeof windowContext.requestAnimationFrame === 'function';
+    nativeFrameId = useNativeRaf
       ? windowContext.requestAnimationFrame(wrappedAnimationCallback)
       : windowContext.setTimeout(wrappedAnimationCallback, 16);
+    timerKey = `r${windowId}:${nativeFrameId}`;
 
-    // Register appropriate cleanup function based on the method used
-    this._timerManager.addTimer('r' + nativeFrameId, () => {
-      if (windowContext.cancelAnimationFrame) {
-        windowContext.cancelAnimationFrame(nativeFrameId);
+    // Register appropriate cleanup function matching the scheduling method used
+    this._timerManager.addTimer(timerKey, () => {
+      if (useNativeRaf) {
+        windowContext.cancelAnimationFrame?.(nativeFrameId);
       } else {
         windowContext.clearTimeout(nativeFrameId);
       }
@@ -855,15 +873,19 @@ export class Async {
    * Cancels an animation frame request created by requestAnimationFrame.
    *
    * @param frameId - The frame ID returned by requestAnimationFrame
-   * @param targetElement - Optional element for window context (maintained for API compatibility)
+   * @param targetElement - Optional element to determine the owning window context
    * @public
    */
   public cancelAnimationFrame(
     frameId: number,
     targetElement?: Element | null,
   ): void {
-    void targetElement;
-    this._timerManager.removeTimer('r' + frameId);
+    const windowContext = this._getCachedWindow(targetElement);
+    if (!windowContext) {
+      return;
+    }
+    const windowId = Async._getWindowId(windowContext);
+    this._timerManager.removeTimer(`r${windowId}:${frameId}`);
   }
 
   /**

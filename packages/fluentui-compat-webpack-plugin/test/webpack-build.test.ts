@@ -101,4 +101,66 @@ describe('webpack build', () => {
       libCss: 'css from utilities',
     });
   }, 60000);
+
+  test('runs importRewriteLoader before user transpiler loaders in module.rules', async () => {
+    // Simulates ts-loader or babel-loader lowering ESM imports to CommonJS.
+    // Without enforce: 'pre', webpack runs normal rules bottom-to-top, so a
+    // user rule executes before the unshifted rewrite loader and hides ESM imports.
+    const cjsTranspilerLoader = path.join(root, 'cjs-transpiler-loader.js');
+    write(
+      'cjs-transpiler-loader.js',
+      `module.exports = function cjsTranspilerLoader(source) {
+        return source.replace(
+          /import\\s*\\{([^}]+)\\}\\s*from\\s*['"]([^'"]+)['"];?/g,
+          (_m, names, pkg) => \`const {\${names}} = require(\${JSON.stringify(pkg)});\`
+        );
+      };\n`,
+    );
+
+    const compiler = webpack({
+      mode: 'development',
+      devtool: false,
+      context: root,
+      entry: './src/entry.js',
+      target: 'node',
+      output: {
+        path: path.join(root, 'dist-with-transpiler'),
+        filename: 'bundle.js',
+        library: { type: 'commonjs2' },
+      },
+      module: {
+        rules: [
+          {
+            test: /\.js$/,
+            exclude: /node_modules/,
+            use: cjsTranspilerLoader,
+          },
+        ],
+      },
+      plugins: [new FluentUICompatPlugin()],
+    });
+    const rule = compiler.options.module.rules[0] as {
+      use: { loader: string };
+    };
+    rule.use.loader = require.resolve('../src/importRewriteLoader');
+
+    const stats = await new Promise<webpack.Stats>((resolve, reject) =>
+      compiler.run((err, result) => (err ? reject(err) : resolve(result!))),
+    );
+    await new Promise((resolve) => compiler.close(resolve));
+
+    const info = stats.toJson({ all: false, errors: true, warnings: true });
+    expect(info.errors).toEqual([]);
+    expect(info.warnings).toEqual([]);
+
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const bundle = require(
+      path.join(root, 'dist-with-transpiler', 'bundle.js'),
+    );
+    expect(bundle.result).toEqual({
+      origin: 'compat',
+      css: 'css from utilities',
+      libCss: 'css from utilities',
+    });
+  }, 60000);
 });

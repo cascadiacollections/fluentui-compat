@@ -98,6 +98,42 @@ describe('loader and resolver together', () => {
     expect(resolve('a')).toBe('b');
     expect(resolve('a/lib/x')).toBe('b/lib/x');
   });
+
+  test('earlier selective mappings do not shadow later subpath or package mappings', () => {
+    const mappings: ImportMapping[] = [
+      {
+        from: '@fluentui/utilities',
+        to: '@cascadiacollections/fluentui-compat',
+        exports: { Async: 'Async' },
+      },
+      {
+        from: '@fluentui/utilities/lib/customHelper',
+        to: '@my-org/custom-helper',
+      },
+      {
+        from: '@fluentui/utilities',
+        to: '@my-org/extra-utils',
+        exports: { css: 'css' },
+      },
+      {
+        from: '@fluentui/utilities',
+        to: '@my-org/utilities-fallback',
+      },
+    ];
+    const resolve = resolveHook(new FluentUICompatPlugin({ mappings }));
+
+    expect(resolve('@fluentui/utilities/lib/Async')).toBe(
+      '@cascadiacollections/fluentui-compat',
+    );
+    expect(resolve('@fluentui/utilities/lib/customHelper')).toBe(
+      '@my-org/custom-helper',
+    );
+    expect(resolve('@fluentui/utilities/lib/css')).toBe('@my-org/extra-utils');
+    expect(resolve('@fluentui/utilities')).toBe('@my-org/utilities-fallback');
+    expect(resolve('@fluentui/utilities/lib/other')).toBe(
+      '@my-org/utilities-fallback/lib/other',
+    );
+  });
 });
 
 describe('importRewriteLoader edge cases', () => {
@@ -170,5 +206,46 @@ describe('importRewriteLoader edge cases', () => {
     // plugin on, so parsing every file would fail the build here.
     const source = `const x = <any>window;`;
     expect(runLoader(source)).toBe(source);
+  });
+
+  test('multiple mappings for the same source package split specifiers in precedence order', () => {
+    const multiMappings: ImportMapping[] = [
+      { from: 'old', to: 'compat-a', exports: { Async: 'Async' } },
+      {
+        from: 'old',
+        to: 'compat-b',
+        exports: { Async: 'WrongAsync', css: 'cls' },
+      },
+    ];
+    const code = runLoader(`import { Async, css, other } from 'old';`, {
+      mappings: multiMappings,
+    });
+    expect(importedFrom(code)).toEqual({
+      Async: 'compat-a',
+      cls: 'compat-b',
+      other: 'old',
+    });
+  });
+
+  test('selective mapping followed by a whole-package fallback rewrites remaining specifiers', () => {
+    const fallbackMappings: ImportMapping[] = [
+      { from: 'old', to: 'compat-a', exports: { Async: 'Async' } },
+      { from: 'old', to: 'fallback-pkg' },
+    ];
+    const mixed = runLoader(`import { Async, other } from 'old';`, {
+      mappings: fallbackMappings,
+    });
+    expect(importedFrom(mixed)).toEqual({
+      Async: 'compat-a',
+      other: 'fallback-pkg',
+    });
+
+    const allMapped = runLoader(`import { Async } from 'old';`, {
+      mappings: fallbackMappings,
+    });
+    expect(importedFrom(allMapped)).toEqual({
+      Async: 'compat-a',
+    });
+    expect(allMapped).not.toContain('fallback-pkg');
   });
 });

@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@cascadiacollections/fluentui-compat",
+      "comment": "Scope Async animation frame tracking per window so iframe frame IDs do not collide, and match fallback timeout cleanup when requestAnimationFrame is unavailable.",
+      "type": "patch"
+    }
+  ],
+  "packageName": "@cascadiacollections/fluentui-compat",
+  "email": "706967+KevinTCoughlin@users.noreply.github.com"
+}

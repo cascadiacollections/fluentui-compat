@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@cascadiacollections/eslint-plugin-fluentui-compat",
+      "comment": "Preserve type-only Async imports instead of rewriting them to the useAsync hook in prefer-fluentui-compat-use-async and no-direct-fluentui-utilities.",
+      "type": "patch"
+    }
+  ],
+  "packageName": "@cascadiacollections/eslint-plugin-fluentui-compat",
+  "email": "706967+KevinTCoughlin@users.noreply.github.com"
+}

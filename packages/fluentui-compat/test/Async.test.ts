@@ -322,6 +322,96 @@ describe('Async', () => {
         iframe.remove();
       }
     });
+
+    test('tracks and cancels frames independently per window when IDs collide', () => {
+      const iframe = document.createElement('iframe');
+      document.body.appendChild(iframe);
+      const origRaf = window.requestAnimationFrame;
+      const origCaf = window.cancelAnimationFrame;
+      try {
+        const frameWindow = iframe.contentWindow!;
+        const frameElement = frameWindow.document.createElement('div');
+
+        const mainCallbacks = new Map<number, FrameRequestCallback>();
+        const frameCallbacks = new Map<number, FrameRequestCallback>();
+
+        // Both windows allocate frame ID 1 independently, as real browsers do.
+        window.requestAnimationFrame = jest.fn((cb: FrameRequestCallback) => {
+          mainCallbacks.set(1, cb);
+          return 1;
+        });
+        window.cancelAnimationFrame = jest.fn((id: number) => {
+          mainCallbacks.delete(id);
+        });
+        (frameWindow as any).requestAnimationFrame = jest.fn(
+          (cb: FrameRequestCallback) => {
+            frameCallbacks.set(1, cb);
+            return 1;
+          },
+        );
+        (frameWindow as any).cancelAnimationFrame = jest.fn((id: number) => {
+          frameCallbacks.delete(id);
+        });
+
+        // 1. dispose() must cancel frames from both windows, not only the last one registered.
+        const asyncDispose = new Async();
+        const mainDisposedCb = jest.fn();
+        const frameDisposedCb = jest.fn();
+        asyncDispose.requestAnimationFrame(mainDisposedCb);
+        asyncDispose.requestAnimationFrame(frameDisposedCb, frameElement);
+        asyncDispose.dispose();
+
+        expect(mainCallbacks.size).toBe(0);
+        expect(frameCallbacks.size).toBe(0);
+
+        // 2. cancelAnimationFrame(id, targetElement) must cancel only the target window's frame.
+        const asyncCancel = new Async();
+        const mainCb = jest.fn();
+        const frameCb = jest.fn();
+        const mainId = asyncCancel.requestAnimationFrame(mainCb);
+        const frameId = asyncCancel.requestAnimationFrame(
+          frameCb,
+          frameElement,
+        );
+        expect(mainId).toBe(1);
+        expect(frameId).toBe(1);
+
+        asyncCancel.cancelAnimationFrame(frameId, frameElement);
+        expect(frameCallbacks.size).toBe(0);
+        expect(mainCallbacks.size).toBe(1);
+
+        mainCallbacks.get(1)?.(0);
+        expect(mainCb).toHaveBeenCalledTimes(1);
+        expect(frameCb).not.toHaveBeenCalled();
+        asyncCancel.dispose();
+      } finally {
+        window.requestAnimationFrame = origRaf;
+        window.cancelAnimationFrame = origCaf;
+        iframe.remove();
+      }
+    });
+
+    test('clears fallback timeout even when cancelAnimationFrame is defined', () => {
+      const origRaf = window.requestAnimationFrame;
+      const origCaf = window.cancelAnimationFrame;
+      const cancelRafSpy = jest.fn();
+      (window as any).requestAnimationFrame = undefined;
+      (window as any).cancelAnimationFrame = cancelRafSpy;
+      try {
+        const async = new Async();
+        const cancelled = jest.fn();
+        const id = async.requestAnimationFrame(cancelled);
+        async.cancelAnimationFrame(id);
+
+        jest.advanceTimersByTime(50);
+        expect(cancelled).not.toHaveBeenCalled();
+        expect(cancelRafSpy).not.toHaveBeenCalled();
+        async.dispose();
+      } finally {
+        window.requestAnimationFrame = origRaf;
+        window.cancelAnimationFrame = origCaf;
+      }
+    });
   });
 
   describe('debounce', () => {
@@ -351,6 +441,106 @@ describe('Async', () => {
       expect(debounced.flush()).toBe('r');
 
       expect(fn).toHaveBeenCalledTimes(1);
+      async.dispose();
+    });
+
+    test('cancel resets the debounce burst so a subsequent leading call runs immediately', () => {
+      const async = new Async();
+      const fn = jest.fn();
+      const debounced = async.debounce(fn, 100, {
+        leading: true,
+        trailing: true,
+      });
+
+      debounced('first');
+      expect(fn).toHaveBeenCalledTimes(1);
+      expect(fn).toHaveBeenLastCalledWith('first');
+
+      jest.advanceTimersByTime(20);
+      debounced('pending');
+      debounced.cancel();
+
+      jest.advanceTimersByTime(10);
+      debounced('after-cancel');
+      expect(fn).toHaveBeenCalledTimes(2);
+      expect(fn).toHaveBeenLastCalledWith('after-cancel');
+
+      // Cancelling when nothing is pending also resets the leading cooldown window.
+      jest.advanceTimersByTime(10);
+      debounced.cancel();
+      jest.advanceTimersByTime(10);
+      debounced('after-idle-cancel');
+      expect(fn).toHaveBeenCalledTimes(3);
+      expect(fn).toHaveBeenLastCalledWith('after-idle-cancel');
+
+      async.dispose();
+    });
+
+    test('cancel resets maxWait burst timing for subsequent calls', () => {
+      const async = new Async();
+      const fn = jest.fn();
+      const debounced = async.debounce(fn, 100, { maxWait: 150 });
+
+      debounced('first');
+      jest.advanceTimersByTime(50);
+      debounced.cancel();
+
+      // New burst starts at t=90; maxWait should not fire until t=240 (150ms after t=90),
+      // not t=200 (150ms after the cancel at t=50).
+      jest.advanceTimersByTime(40);
+      debounced('second');
+      jest.advanceTimersByTime(60);
+      debounced('third');
+      jest.advanceTimersByTime(60);
+      expect(fn).not.toHaveBeenCalled();
+
+      jest.advanceTimersByTime(30);
+      expect(fn).toHaveBeenCalledTimes(1);
+      expect(fn).toHaveBeenLastCalledWith('third');
+      async.dispose();
+    });
+
+    test('default wait=0 defers and coalesces synchronous calls onto a single trailing tick', () => {
+      const async = new Async();
+      const fn = jest.fn();
+      const debounced = async.debounce(fn);
+
+      debounced('first');
+      debounced('second');
+      debounced('third');
+
+      expect(fn).not.toHaveBeenCalled();
+      expect(debounced.pending()).toBe(true);
+
+      jest.advanceTimersByTime(0);
+
+      expect(fn).toHaveBeenCalledTimes(1);
+      expect(fn).toHaveBeenCalledWith('third');
+      expect(debounced.pending()).toBe(false);
+
+      // Can be cancelled before the 0ms timer runs.
+      debounced('cancelled');
+      expect(debounced.pending()).toBe(true);
+      debounced.cancel();
+      jest.advanceTimersByTime(0);
+      expect(fn).toHaveBeenCalledTimes(1);
+      async.dispose();
+    });
+
+    test('wait=0 with both leading and trailing disabled never invokes the callback', () => {
+      const async = new Async();
+      const fn = jest.fn();
+      const debounced = async.debounce(fn, 0, {
+        leading: false,
+        trailing: false,
+      });
+
+      debounced('ignored');
+      expect(fn).not.toHaveBeenCalled();
+      expect(debounced.pending()).toBe(false);
+
+      jest.advanceTimersByTime(100);
+      expect(fn).not.toHaveBeenCalled();
       async.dispose();
     });
   });

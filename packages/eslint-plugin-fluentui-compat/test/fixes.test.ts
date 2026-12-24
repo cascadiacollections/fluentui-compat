@@ -63,7 +63,10 @@ ruleTester.run(
   'prefer-fluentui-compat-use-async fixes',
   preferUseAsync as any,
   {
-    valid: [],
+    valid: [
+      `import type { Async } from '@fluentui/utilities';`,
+      `import { type Async } from '@fluentui/utilities';`,
+    ],
     invalid: [
       {
         code: `import { Async as AsyncManager } from '@fluentui/utilities';`,
@@ -89,6 +92,24 @@ ruleTester.run(
         code: `import Utils, { EventGroup } from '@fluentui/utilities';`,
         errors: [{ messageId: 'useCompatAlternative' }],
         output: `import Utils from '@fluentui/utilities';\nimport { EventGroup } from ${COMPAT};`,
+      },
+      {
+        code: `import type { Async } from '@fluentui/utilities';`,
+        errors: [{ messageId: 'useCompatAlternative' }],
+        output: `import type { Async } from ${COMPAT};`,
+      },
+      {
+        code: `import { type Async, EventGroup } from '@fluentui/utilities';`,
+        errors: [
+          { messageId: 'useCompatAlternative' },
+          { messageId: 'useCompatAlternative' },
+        ],
+        output: `import { type Async, EventGroup } from ${COMPAT};`,
+      },
+      {
+        code: `import { type Async as AsyncType, css } from '@fluentui/utilities';`,
+        errors: [{ messageId: 'useCompatAlternative' }],
+        output: `import { css } from '@fluentui/utilities';\nimport { type Async as AsyncType } from ${COMPAT};`,
       },
     ],
   },

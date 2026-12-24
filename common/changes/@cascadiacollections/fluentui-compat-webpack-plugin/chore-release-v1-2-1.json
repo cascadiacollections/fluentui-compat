@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@cascadiacollections/fluentui-compat-webpack-plugin",
+      "comment": "Release v1.2.1 with debounce, Async, ESLint, webpack-plugin, and site fixes.",
+      "type": "none"
+    }
+  ],
+  "packageName": "@cascadiacollections/fluentui-compat-webpack-plugin",
+  "email": "706967+KevinTCoughlin@users.noreply.github.com"
+}

@@ -2,6 +2,14 @@
 
 All notable changes to the `@cascadiacollections/fluentui-compat` monorepo are documented in this file.
 
+## [1.2.1] - 2026-12-23
+
+- Publishes patch release `1.2.1` of all three `@cascadiacollections/*` packages to GitHub Packages and GitHub Releases:
+  - `@cascadiacollections/fluentui-compat@1.2.1`: `debounce` cancel/zero-wait trailing fixes, `Async` per-window rAF tracking and timer/hook cleanup fixes, and `memoizeFunction` runtime fix (#328).
+  - `@cascadiacollections/fluentui-compat-webpack-plugin@1.2.1`: multiple-mapping import rewrite fix (#328).
+  - `@cascadiacollections/eslint-plugin-fluentui-compat@1.2.1`: type-only `Async` import handling fix (#328).
+  - Documentation site and release workflow fixes (API extractor generic arrows/type aliases, `typeof` annotations, HTML escaping, and `./` tarball path prefix).
+
 ## [1.2.0] - 2026-12-21
 
 - Publishes fresh builds of all three `@cascadiacollections/*` packages to GitHub Packages (`https://npm.pkg.github.com`) and GitHub Releases, superseding the immutable pre-upgrade `1.1.0` entries on GitHub Packages:

@@ -1,6 +1,6 @@
 {
   "name": "@cascadiacollections/fluentui-compat",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "FluentUI React complementary components and utilities focused on render performance",
   "main": "./dist/index.js",
   "types": "./dist/fluentui-compat.d.ts",

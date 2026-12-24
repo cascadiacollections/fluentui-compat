@@ -650,12 +650,11 @@ export class Async {
      * @returns true if execution is pending, false otherwise
      */
     const isPending = (): boolean => {
-      if (
-        debounceState.pendingTimeoutId !== null &&
-        (this._isDisposed ||
-          debounceState.pendingGeneration !== this._disposeGeneration)
-      ) {
+      if (debounceState.pendingGeneration !== this._disposeGeneration) {
+        // A leading-only burst has no timer but still needs a fresh window after revival.
         debounceState.pendingTimeoutId = null;
+        debounceState.lastCallTime = -Infinity;
+        debounceState.pendingGeneration = this._disposeGeneration;
       }
       return debounceState.pendingTimeoutId !== null;
     };
@@ -756,7 +755,6 @@ export class Async {
             debounceState.pendingTimeoutId = null;
             processDebounceCall();
           }, waitTimeRemaining) || null;
-        debounceState.pendingGeneration = this._disposeGeneration;
       }
 
       return debounceState.lastResult;

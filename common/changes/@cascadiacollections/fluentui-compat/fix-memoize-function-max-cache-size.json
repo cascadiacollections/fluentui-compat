@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@cascadiacollections/fluentui-compat",
+      "comment": "Reset memoizeFunction cache on capacity misses instead of before lookups so cache size never exceeds maxCacheSize and cache hits never trigger a wipe.",
+      "type": "patch"
+    }
+  ],
+  "packageName": "@cascadiacollections/fluentui-compat",
+  "email": "706967+KevinTCoughlin@users.noreply.github.com"
+}

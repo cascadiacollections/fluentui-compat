@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@cascadiacollections/fluentui-compat-webpack-plugin",
+      "comment": "Register importRewriteLoader with enforce: 'pre' so it runs before user transpiler loaders (such as ts-loader or babel-loader).",
+      "type": "patch"
+    }
+  ],
+  "packageName": "@cascadiacollections/fluentui-compat-webpack-plugin",
+  "email": "706967+KevinTCoughlin@users.noreply.github.com"
+}

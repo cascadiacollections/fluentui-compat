@@ -1,4 +1,4 @@
-import { parse } from '@babel/parser';
+import { parse, type ParserPlugin } from '@babel/parser';
 import traverse from '@babel/traverse';
 import generate from '@babel/generator';
 import * as t from '@babel/types';
@@ -35,9 +35,19 @@ export default function importRewriteLoader(this: any, source: string) {
     return source;
   }
 
+  // Disable JSX for plain TypeScript files (.ts/.mts/.cts) so generic arrow
+  // functions (`<T>(x: T) => x`) and angle-bracket assertions (`<any>value`)
+  // parse cleanly when the file imports a mapped package.
+  const isNonJsxTypeScript =
+    typeof this?.resourcePath === 'string' &&
+    /\.[cm]?ts$/i.test(this.resourcePath);
+  const plugins: ParserPlugin[] = isNonJsxTypeScript
+    ? ['typescript']
+    : ['jsx', 'typescript'];
+
   const ast = parse(source, {
     sourceType: 'module',
-    plugins: ['jsx', 'typescript'],
+    plugins,
   });
   let changed = false;
   // Imports this loader added. They are visited too, and with `to` equal to

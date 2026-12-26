@@ -81,9 +81,11 @@ export class FluentUICompatPlugin implements WebpackPlugin {
       compiler.options.module = compiler.options.module || { rules: [] };
       compiler.options.module.rules = compiler.options.module.rules || [];
 
-      // Add the loader at the beginning to ensure it runs on source files
+      // Run as a pre-loader so import rewriting executes before user transpilers
+      // (such as ts-loader or babel-loader) lower ES imports to CommonJS.
       compiler.options.module.rules.unshift({
         test: /\.(js|mjs|jsx|ts|tsx)$/,
+        enforce: 'pre',
         // Exclude node_modules to avoid rewriting third-party code
         exclude: /node_modules/,
         use: {

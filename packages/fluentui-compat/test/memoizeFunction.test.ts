@@ -149,6 +149,30 @@ describe('memoizeFunction', () => {
       expect(mockFn).toHaveBeenCalledTimes(4);
     });
 
+    test('should not exceed maxCacheSize or wipe the cache on an immediate repeat after reset', () => {
+      const mockFn = jest.fn((x: number) => x * 2);
+      const memoized = memoizeFunction(mockFn, 2);
+
+      expect(memoized(1)).toBe(2);
+      expect(memoized(2)).toBe(4);
+      // 3rd distinct call resets the cache before inserting 3, keeping size <= 2
+      expect(memoized(3)).toBe(6);
+      // Repeating 3 immediately must be a cache hit, not a second reset + recompute
+      expect(memoized(3)).toBe(6);
+      expect(mockFn).toHaveBeenCalledTimes(3);
+
+      // With maxCacheSize=1, repeating the newest key must remain cached
+      const singleFn = jest.fn((x: number) => x + 1);
+      const singleMemo = memoizeFunction(singleFn, 1);
+
+      expect(singleMemo(1)).toBe(2);
+      expect(singleMemo(2)).toBe(3);
+      expect(singleMemo(2)).toBe(3);
+      expect(singleFn).toHaveBeenCalledTimes(2);
+      expect(singleMemo(1)).toBe(2);
+      expect(singleFn).toHaveBeenCalledTimes(3);
+    });
+
     test('should support unlimited cache size with maxCacheSize=0', () => {
       const mockFn = jest.fn((x: number) => x * 2);
       const memoized = memoizeFunction(mockFn, 0); // Unlimited

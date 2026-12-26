@@ -166,36 +166,52 @@ export function memoizeFunction<T extends (...args: any[]) => RetType, RetType>(
   let localResetCounter = _resetCounter;
 
   return function memoizedFunction(...args: any[]): RetType {
-    // Check if cache needs reset
-    if (
-      rootNode === undefined ||
-      localResetCounter !== _resetCounter ||
-      (maxCacheSize > 0 && cacheSize > maxCacheSize)
-    ) {
+    // Check if cache needs global reset or initial creation
+    if (rootNode === undefined || localResetCounter !== _resetCounter) {
       rootNode = _createNode();
       cacheSize = 0;
       localResetCounter = _resetCounter;
     }
 
     let currentNode: IMemoizeNode = rootNode;
+    let foundNode = true;
 
-    // Traverse argument tree
+    // Look up existing entry before allocating nodes or checking maxCacheSize,
+    // so cache hits never trigger a reset.
     for (let i = 0; i < args.length; i++) {
       const normalizedArg = _normalizeArg(args[i]);
-
-      if (!currentNode.map!.has(normalizedArg)) {
-        currentNode.map!.set(normalizedArg, _createNode());
+      const nextNode = currentNode.map!.get(normalizedArg);
+      if (nextNode === undefined) {
+        foundNode = false;
+        break;
       }
-
-      currentNode = currentNode.map!.get(normalizedArg);
+      currentNode = nextNode;
     }
 
     // Read before computing. A null/undefined result from this call must not
     // fall through into the recompute below, or the function runs twice.
-    const hasValue = Object.prototype.hasOwnProperty.call(currentNode, 'value');
-    const hasError = Object.prototype.hasOwnProperty.call(currentNode, 'error');
+    const hasValue =
+      foundNode && Object.prototype.hasOwnProperty.call(currentNode, 'value');
+    const hasError =
+      foundNode && Object.prototype.hasOwnProperty.call(currentNode, 'error');
 
     if (!hasValue && !hasError) {
+      if (maxCacheSize > 0 && cacheSize >= maxCacheSize) {
+        rootNode = _createNode();
+        cacheSize = 0;
+      }
+
+      currentNode = rootNode;
+      for (let i = 0; i < args.length; i++) {
+        const normalizedArg = _normalizeArg(args[i]);
+
+        if (!currentNode.map!.has(normalizedArg)) {
+          currentNode.map!.set(normalizedArg, _createNode());
+        }
+
+        currentNode = currentNode.map!.get(normalizedArg);
+      }
+
       try {
         currentNode.value = fn(...args);
       } catch (error) {

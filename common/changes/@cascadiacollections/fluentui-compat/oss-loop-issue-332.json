@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@cascadiacollections/fluentui-compat",
+      "comment": "Reset leading debounce burst timing when an Async instance is revived after disposal.",
+      "type": "patch"
+    }
+  ],
+  "packageName": "@cascadiacollections/fluentui-compat",
+  "email": "706967+KevinTCoughlin@users.noreply.github.com"
+}

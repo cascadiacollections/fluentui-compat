@@ -115,7 +115,10 @@ describe('Async', () => {
     test('revived instance starts a fresh leading debounce burst', () => {
       const async = new Async();
       const fn = jest.fn();
-      const debounced = async.debounce(fn, 50, { leading: true, trailing: false });
+      const debounced = async.debounce(fn, 50, {
+        leading: true,
+        trailing: false,
+      });
 
       debounced('first');
       async.dispose();

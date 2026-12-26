@@ -212,13 +212,14 @@ export function memoizeFunction<T extends (...args: any[]) => RetType, RetType>(
         currentNode = currentNode.map!.get(normalizedArg);
       }
 
+      // Reserve this entry before a recursive call can fill or reset the cache.
+      cacheSize++;
       try {
         currentNode.value = fn(...args);
       } catch (error) {
         // Cache errors from the initial computation. Later calls rethrow this.
         currentNode.error = error;
       }
-      cacheSize++;
     } else if (
       ignoreNullOrUndefinedResult &&
       hasValue &&

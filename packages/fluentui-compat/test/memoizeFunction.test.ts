@@ -126,6 +126,19 @@ describe('memoizeFunction', () => {
   });
 
   describe('cache size management', () => {
+    test('counts a pending computation toward maxCacheSize during recursion', () => {
+      const memoized = memoizeFunction((key: string): object => {
+        if (key === 'outer') {
+          memoized('inner');
+        }
+        return {};
+      }, 2);
+
+      const first = memoized('first');
+      memoized('outer');
+      expect(memoized('first')).not.toBe(first);
+    });
+
     test('should respect maxCacheSize limit', () => {
       const mockFn = jest.fn((x: number) => x * 2);
       const memoized = memoizeFunction(mockFn, 2); // Small cache size

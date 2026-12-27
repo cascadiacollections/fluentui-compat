@@ -208,6 +208,52 @@ describe('importRewriteLoader edge cases', () => {
     expect(runLoader(source)).toBe(source);
   });
 
+  test('rewrites .ts files containing generic arrow functions and angle-bracket assertions', () => {
+    const source = [
+      `import { Async, css } from '@fluentui/utilities';`,
+      `export const identity = <T>(value: T): T => value;`,
+      `export const cast = <string>(unknownValue as unknown);`,
+      `export { Async, css };`,
+    ].join('\n');
+
+    const code = importRewriteLoader.call(
+      {
+        resourcePath: '/project/src/utils.ts',
+        getOptions: () => ({}),
+      },
+      source,
+    ) as string;
+
+    expect(code).toContain(
+      `import { Async } from "@cascadiacollections/fluentui-compat";`,
+    );
+    expect(code).toContain(`import { css } from '@fluentui/utilities';`);
+    expect(code).toMatch(
+      /export const identity = <T,?>\(value: T\): T => value;/,
+    );
+    expect(code).toContain('<string>');
+  });
+
+  test('keeps JSX enabled for .tsx files', () => {
+    const source = [
+      `import { Async } from '@fluentui/utilities';`,
+      `export const View = () => <div data-async={String(Boolean(Async))} />;`,
+    ].join('\n');
+
+    const code = importRewriteLoader.call(
+      {
+        resourcePath: '/project/src/View.tsx',
+        getOptions: () => ({}),
+      },
+      source,
+    ) as string;
+
+    expect(code).toContain(
+      `import { Async } from "@cascadiacollections/fluentui-compat";`,
+    );
+    expect(code).toContain('<div data-async=');
+  });
+
   test('multiple mappings for the same source package split specifiers in precedence order', () => {
     const multiMappings: ImportMapping[] = [
       { from: 'old', to: 'compat-a', exports: { Async: 'Async' } },

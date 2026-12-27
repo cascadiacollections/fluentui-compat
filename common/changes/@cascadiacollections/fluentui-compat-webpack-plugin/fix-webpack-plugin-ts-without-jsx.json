@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@cascadiacollections/fluentui-compat-webpack-plugin",
+      "comment": "Disable the Babel JSX parser plugin in importRewriteLoader for plain TypeScript files (.ts/.mts/.cts) so generic arrow functions and angle-bracket assertions parse without syntax errors.",
+      "type": "patch"
+    }
+  ],
+  "packageName": "@cascadiacollections/fluentui-compat-webpack-plugin",
+  "email": "706967+KevinTCoughlin@users.noreply.github.com"
+}

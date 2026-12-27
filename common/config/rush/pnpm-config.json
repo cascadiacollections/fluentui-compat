@@ -223,7 +223,9 @@
     // heft-typescript-plugin declare ~7.7.4; semver 7.8 only adds to the 7.x API, so moving
     // them up a minor is safe. Drop the 7.x entry once rushstack moves to semver >=7.8.6.
     "semver@>=6.0.0 <6.3.2": "^6.3.2",
-    "semver@>=7.0.0 <7.8.6": "^7.8.6"
+    "semver@>=7.0.0 <7.8.6": "^7.8.6",
+    // Security: GHSA-wp8c-jm64-5g84 (parse5 DoS through incorrect low-surrogate pairing, fixed in 8.1.1).
+    "parse5@<8.1.1": "^8.1.1"
   },
 
   /**

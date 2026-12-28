@@ -498,6 +498,20 @@ describe('FluentUICompatPlugin', () => {
       const hookResolve = { request: '@fluentui/react-hooks/lib/useBoolean' };
       resolveCallback(hookResolve);
       expect(hookResolve.request).toBe('@cascadiacollections/fluentui-compat');
+
+      for (const extRequest of [
+        '@fluentui/utilities/lib/Async.js',
+        '@fluentui/utilities/lib/EventGroup.mjs',
+        '@fluentui/react-hooks/lib/useBoolean.cjs',
+      ]) {
+        const extResolve = { request: extRequest };
+        resolveCallback(extResolve);
+        expect(extResolve.request).toBe('@cascadiacollections/fluentui-compat');
+      }
+
+      const cssResolve = { request: '@fluentui/utilities/lib/Async.css' };
+      resolveCallback(cssResolve);
+      expect(cssResolve.request).toBe('@fluentui/utilities/lib/Async.css');
     });
 
     it('should rewrite submodule imports when no specific mapping exists', () => {
@@ -761,6 +775,9 @@ describe('FluentUICompatPlugin', () => {
       expect(testRegex.test('file.ts')).toBe(true);
       expect(testRegex.test('file.tsx')).toBe(true);
       expect(testRegex.test('file.mjs')).toBe(true);
+      expect(testRegex.test('file.cjs')).toBe(true);
+      expect(testRegex.test('file.mts')).toBe(true);
+      expect(testRegex.test('file.cts')).toBe(true);
       expect(testRegex.test('file.css')).toBe(false);
     });
   });

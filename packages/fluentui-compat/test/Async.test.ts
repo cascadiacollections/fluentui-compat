@@ -112,6 +112,24 @@ describe('Async', () => {
       expect(debouncedFn).not.toHaveBeenCalled();
     });
 
+    test('revived instance starts a fresh leading throttle window', () => {
+      const async = new Async();
+      const fn = jest.fn();
+      const throttled = async.throttle(fn, 50, {
+        leading: true,
+        trailing: false,
+      });
+
+      throttled('first');
+      async.dispose();
+      (async as any)._revive();
+      throttled('fresh');
+
+      expect(fn).toHaveBeenCalledTimes(2);
+      expect(fn).toHaveBeenLastCalledWith('fresh');
+      async.dispose();
+    });
+
     test('revived instance starts a fresh leading debounce burst', () => {
       const async = new Async();
       const fn = jest.fn();

@@ -539,11 +539,10 @@ export class Async {
         throttleState.pendingTimeoutId = null;
         return throttleState.lastResult;
       }
-      if (
-        throttleState.pendingTimeoutId !== null &&
-        throttleState.pendingGeneration !== this._disposeGeneration
-      ) {
+      if (throttleState.pendingGeneration !== this._disposeGeneration) {
+        throttleState.pendingGeneration = this._disposeGeneration;
         throttleState.pendingTimeoutId = null;
+        throttleState.lastExecutionTime = -Infinity;
       }
 
       const currentTime = performance.now();
@@ -581,7 +580,6 @@ export class Async {
             throttleState.pendingTimeoutId = null;
             executeThrottledFunction();
           }, remainingWaitTime) || null;
-        throttleState.pendingGeneration = this._disposeGeneration;
       }
 
       return throttleState.lastResult;

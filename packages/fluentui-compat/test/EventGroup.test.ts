@@ -166,6 +166,56 @@ describe('EventGroup', () => {
       consoleWarnSpy.mockRestore();
       process.env.NODE_ENV = originalEnv;
     });
+
+    it('rolls back tracking if target.addEventListener throws', () => {
+      const boom = new Error('addEventListener failed');
+      const removeEventListener = jest.fn();
+      const target = {
+        addEventListener: jest.fn(() => {
+          throw boom;
+        }),
+        removeEventListener,
+      };
+
+      expect(() => {
+        eventGroup.on(target, 'click', mockCallback);
+      }).toThrow(boom);
+
+      eventGroup.raise('click');
+      expect(mockCallback).not.toHaveBeenCalled();
+
+      eventGroup.off(target, 'click', mockCallback);
+      eventGroup.dispose();
+      expect(removeEventListener).not.toHaveBeenCalled();
+    });
+
+    it('preserves existing listeners when a later addEventListener throws', () => {
+      const boom = new Error('second registration failed');
+      const existingCallback = jest.fn();
+      const failedCallback = jest.fn();
+      const removeEventListener = jest.fn();
+      const target = {
+        addEventListener: jest
+          .fn()
+          .mockImplementationOnce(() => undefined)
+          .mockImplementationOnce(() => {
+            throw boom;
+          }),
+        removeEventListener,
+      };
+
+      eventGroup.on(target, 'click', existingCallback);
+      expect(() => {
+        eventGroup.on(target, 'click', failedCallback);
+      }).toThrow(boom);
+
+      eventGroup.raise('click');
+      expect(existingCallback).toHaveBeenCalledTimes(1);
+      expect(failedCallback).not.toHaveBeenCalled();
+
+      eventGroup.dispose();
+      expect(removeEventListener).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('off() method', () => {

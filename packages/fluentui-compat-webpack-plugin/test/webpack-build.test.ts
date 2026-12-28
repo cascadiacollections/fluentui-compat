@@ -163,4 +163,54 @@ describe('webpack build', () => {
       libCss: 'css from utilities',
     });
   }, 60000);
+
+  test('rewrites imports in .mts modules and deep .js-extension submodule imports', async () => {
+    write(
+      'node_modules/@fluentui/utilities/lib/Async.js',
+      `export class Async { origin() { return 'original-deep'; } }\n`,
+    );
+    write(
+      'src/entry.mts',
+      [
+        `import { Async as NamedAsync, css } from '@fluentui/utilities';`,
+        `import { Async as DeepAsync } from '@fluentui/utilities/lib/Async.js';`,
+        `export const result = { named: new NamedAsync().origin(), deep: new DeepAsync().origin(), css: css() };`,
+      ].join('\n'),
+    );
+
+    const compiler = webpack({
+      mode: 'development',
+      devtool: false,
+      context: root,
+      entry: './src/entry.mts',
+      target: 'node',
+      output: {
+        path: path.join(root, 'dist-mts'),
+        filename: 'bundle.js',
+        library: { type: 'commonjs2' },
+      },
+      plugins: [new FluentUICompatPlugin()],
+    });
+    const rule = compiler.options.module.rules[0] as {
+      use: { loader: string };
+    };
+    rule.use.loader = require.resolve('../src/importRewriteLoader');
+
+    const stats = await new Promise<webpack.Stats>((resolve, reject) =>
+      compiler.run((err, result) => (err ? reject(err) : resolve(result!))),
+    );
+    await new Promise((resolve) => compiler.close(resolve));
+
+    const info = stats.toJson({ all: false, errors: true, warnings: true });
+    expect(info.errors).toEqual([]);
+    expect(info.warnings).toEqual([]);
+
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const bundle = require(path.join(root, 'dist-mts', 'bundle.js'));
+    expect(bundle.result).toEqual({
+      named: 'compat',
+      deep: 'compat',
+      css: 'css from utilities',
+    });
+  }, 60000);
 });

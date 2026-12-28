@@ -84,7 +84,7 @@ export class FluentUICompatPlugin implements WebpackPlugin {
       // Run as a pre-loader so import rewriting executes before user transpilers
       // (such as ts-loader or babel-loader) lower ES imports to CommonJS.
       compiler.options.module.rules.unshift({
-        test: /\.(js|mjs|jsx|ts|tsx)$/,
+        test: /\.(?:[cm]?js|jsx|[cm]?ts|tsx)$/i,
         enforce: 'pre',
         // Exclude node_modules to avoid rewriting third-party code
         exclude: /node_modules/,
@@ -167,8 +167,10 @@ export class FluentUICompatPlugin implements WebpackPlugin {
         continue;
       }
 
-      // Submodule import (e.g., '@fluentui/utilities/lib/Async')
-      const subpath = request.substring(mapping.from.length + 1);
+      // Submodule import (e.g., '@fluentui/utilities/lib/Async' or '@fluentui/utilities/lib/Async.js')
+      const subpath = request
+        .substring(mapping.from.length + 1)
+        .replace(/\.[cm]?js$/i, '');
       for (const fromExport of Object.keys(mapping.exports)) {
         if (subpath === fromExport || subpath.endsWith('/' + fromExport)) {
           // Map to the specific export in the target package

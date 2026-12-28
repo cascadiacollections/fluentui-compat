@@ -33,8 +33,8 @@ function areThemesEqual(theme1: unknown, theme2: unknown): boolean {
   if (keys1.length !== keys2.length) return false;
 
   for (const key of keys1) {
-    if (!(key in t2)) return false;
-    if (t1[key] !== t2[key]) return false;
+    if (!Object.prototype.hasOwnProperty.call(t2, key)) return false;
+    if (!Object.is(t1[key], t2[key])) return false;
   }
 
   return true;

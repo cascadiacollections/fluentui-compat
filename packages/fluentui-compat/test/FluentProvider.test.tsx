@@ -314,6 +314,54 @@ describe('SmartFluentProvider', () => {
     expect(container.querySelectorAll('.fui-FluentProvider')).toHaveLength(2);
     expect(mockWarn).not.toHaveBeenCalled();
   });
+
+  test('should not treat inherited prototype keys as matching own theme keys', () => {
+    const parentTheme = {
+      ...webLightTheme,
+      inheritedToken: '#000000',
+    };
+    const childProto = { inheritedToken: '#000000' };
+    const childTheme = Object.assign(Object.create(childProto), webLightTheme, {
+      customThemeToken: '#ff0000',
+    });
+
+    const { container } = render(
+      <OriginalFluentProvider theme={parentTheme}>
+        <SmartFluentProvider theme={childTheme}>
+          <div data-testid="child">Distinct Own Keys</div>
+        </SmartFluentProvider>
+      </OriginalFluentProvider>,
+    );
+
+    expect(container.querySelectorAll('.fui-FluentProvider')).toHaveLength(2);
+    expect(mockWarn).not.toHaveBeenCalled();
+  });
+
+  test('should treat NaN theme token values as equal via Object.is', () => {
+    const parentTheme = {
+      ...webLightTheme,
+      customNumber: Number.NaN,
+    };
+    const childTheme = {
+      ...webLightTheme,
+      customNumber: Number.NaN,
+    };
+
+    const { container } = render(
+      <OriginalFluentProvider theme={parentTheme as any}>
+        <SmartFluentProvider theme={childTheme as any}>
+          <div data-testid="child">NaN Token Content</div>
+        </SmartFluentProvider>
+      </OriginalFluentProvider>,
+    );
+
+    expect(container.querySelectorAll('.fui-FluentProvider')).toHaveLength(1);
+    expect(mockWarn).toHaveBeenCalledWith(
+      expect.stringContaining(
+        'SmartFluentProvider: This provider appears redundant',
+      ),
+    );
+  });
 });
 
 describe('FluentProvider export', () => {

@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@cascadiacollections/fluentui-compat",
+      "comment": "Use Object.prototype.hasOwnProperty and Object.is in SmartFluentProvider theme equality checks so inherited prototype keys cannot mask differing own theme keys.",
+      "type": "patch"
+    }
+  ],
+  "packageName": "@cascadiacollections/fluentui-compat",
+  "email": "noreply@github.com"
+}

@@ -260,6 +260,9 @@ export function renderInline(text, options = {}) {
   return work;
 }
 
+const FENCE_OPEN_RE = /^```([a-zA-Z0-9_-]*)\s*$/;
+const HEADING_RE = /^(#{1,6})\s+(.+?)\s*#*$/;
+
 /**
  * Render a Markdown document into HTML + extracted headings & metadata.
  */
@@ -290,7 +293,7 @@ export function renderMarkdown(markdown, options = {}) {
     }
 
     // Fenced code block
-    const fenceMatch = line.match(/^```([a-zA-Z0-9_-]*)\s*$/);
+    const fenceMatch = line.match(FENCE_OPEN_RE);
     if (fenceMatch) {
       const lang = fenceMatch[1] || '';
       const buf = [];
@@ -312,7 +315,7 @@ export function renderMarkdown(markdown, options = {}) {
     }
 
     // Heading
-    const headingMatch = line.match(/^(#{1,6})\s+(.+?)\s*#*$/);
+    const headingMatch = line.match(HEADING_RE);
     if (headingMatch) {
       const level = headingMatch[1].length;
       const rawText = headingMatch[2].trim();
@@ -390,8 +393,8 @@ export function renderMarkdown(markdown, options = {}) {
           i < lines.length &&
           !/^\s*$/.test(lines[i]) &&
           !/^(\s*)([-*+]|\d+\.)\s+/.test(lines[i]) &&
-          !/^(#{1,6})\s+/.test(lines[i]) &&
-          !/^```/.test(lines[i])
+          !HEADING_RE.test(lines[i]) &&
+          !FENCE_OPEN_RE.test(lines[i])
         ) {
           itemLines.push(lines[i].trim());
           i++;
@@ -407,8 +410,8 @@ export function renderMarkdown(markdown, options = {}) {
     while (
       i < lines.length &&
       !/^\s*$/.test(lines[i]) &&
-      !/^```/.test(lines[i]) &&
-      !/^(#{1,6})\s+/.test(lines[i]) &&
+      !FENCE_OPEN_RE.test(lines[i]) &&
+      !HEADING_RE.test(lines[i]) &&
       !/^\s*>\s?/.test(lines[i]) &&
       !/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(lines[i]) &&
       !/^(\s*)([-*+]|\d+\.)\s+/.test(lines[i])

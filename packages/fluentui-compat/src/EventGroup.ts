@@ -325,8 +325,13 @@ export class EventGroup {
 
     records.push(eventRecord);
 
-    // Actually attach the event listener
-    target.addEventListener(eventName, eventRecord.callback, options);
+    // Actually attach the event listener; roll back tracking if registration throws
+    try {
+      target.addEventListener(eventName, eventRecord.callback, options);
+    } catch (error) {
+      this._removeRecord(eventKey, eventRecord);
+      throw error;
+    }
 
     return this;
   }

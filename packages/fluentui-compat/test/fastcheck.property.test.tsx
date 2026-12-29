@@ -1,6 +1,6 @@
 import React from 'react';
 import { render } from '@testing-library/react';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import {
   createMemoizer,
   memoizeFunction,
@@ -62,8 +62,8 @@ describe('memoizeFunction (fast-check)', () => {
     maxLength: 40,
   });
 
-  test('returns what the function returns and computes each argument list once', () => {
-    fc.assert(
+  test('returns what the function returns and computes each argument list once', async () => {
+    await fc.assert(
       fc.property(calls, (callList) => {
         resetMemoizations();
         const ids = new Map<unknown, number>();
@@ -87,8 +87,8 @@ describe('memoizeFunction (fast-check)', () => {
     );
   });
 
-  test('a size cap never changes results', () => {
-    fc.assert(
+  test('a size cap never changes results', async () => {
+    await fc.assert(
       fc.property(calls, fc.integer({ min: 1, max: 5 }), (callList, cap) => {
         const ids = new Map<unknown, number>();
         const fn = (...args: unknown[]) => argsKey(args, ids);
@@ -101,8 +101,8 @@ describe('memoizeFunction (fast-check)', () => {
     );
   });
 
-  test('a cached throw is rethrown for the same arguments only', () => {
-    fc.assert(
+  test('a cached throw is rethrown for the same arguments only', async () => {
+    await fc.assert(
       fc.property(calls, (callList) => {
         const ids = new Map<unknown, number>();
         const memo = memoizeFunction((...args: unknown[]) => {
@@ -122,8 +122,8 @@ describe('memoizeFunction (fast-check)', () => {
     );
   });
 
-  test('ignoreNullOrUndefinedResult retries only null or undefined results', () => {
-    fc.assert(
+  test('ignoreNullOrUndefinedResult retries only null or undefined results', async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.integer({ min: 0, max: 4 }), {
           minLength: 1,
@@ -153,8 +153,8 @@ describe('memoizeFunction (fast-check)', () => {
     );
   });
 
-  test('createMemoizer caches objects by identity and passes primitives through', () => {
-    fc.assert(
+  test('createMemoizer caches objects by identity and passes primitives through', async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.oneof(fc.constantFrom<unknown>(...sharedObjects), arg), {
           maxLength: 30,
@@ -189,8 +189,8 @@ describe('memoizeFunction (fast-check)', () => {
 });
 
 describe('useId (fast-check)', () => {
-  test('ids are unique, stable and usable as CSS selectors', () => {
-    fc.assert(
+  test('ids are unique, stable and usable as CSS selectors', async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.constantFrom('id', 'field', 'x-', '', 'a_b'), {
           minLength: 1,
@@ -237,8 +237,8 @@ describe('useId (fast-check)', () => {
 });
 
 describe('useMergedRefs (fast-check)', () => {
-  test('after every render exactly the current refs hold the element', () => {
-    fc.assert(
+  test('after every render exactly the current refs hold the element', async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.array(fc.integer({ min: 0, max: 7 }), { maxLength: 5 }), {
           minLength: 1,

@@ -191,13 +191,17 @@ function unescapeHtmlEntities(str) {
 function isSafeHref(href) {
   const normalized = String(href ?? '').replace(/[\u0000-\u0020]+/g, '');
   if (!normalized) return false;
+  // Reject protocol-relative URLs including browser backslash variants (//, /\, \/, \\).
+  if (/^[\\/]{2}/.test(normalized)) {
+    return false;
+  }
   if (
     normalized.startsWith('#') ||
     normalized.startsWith('/') ||
     normalized.startsWith('./') ||
     normalized.startsWith('../')
   ) {
-    return !normalized.startsWith('//');
+    return true;
   }
   const schemeMatch = normalized.match(/^([a-zA-Z][a-zA-Z0-9+.-]*):/);
   if (!schemeMatch) {

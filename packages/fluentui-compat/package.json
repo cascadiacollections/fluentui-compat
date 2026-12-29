@@ -17,7 +17,7 @@
     "lint": "oxlint --type-aware src && eslint src",
     "format": "oxfmt --disable-nested-config .",
     "format:check": "oxfmt --check --disable-nested-config .",
-    "test": "node node_modules/@typescript/native/bin/tsc --noEmit -p tsconfig.test.json && jest",
+    "test": "node node_modules/@typescript/native/bin/tsc --noEmit -p tsconfig.test.json && node --experimental-vm-modules node_modules/jest/bin/jest.js",
     "api-extract": "api-extractor run --local --verbose",
     "docs": "node ../../site/build.mjs",
     "docs:generate": "npm run docs"

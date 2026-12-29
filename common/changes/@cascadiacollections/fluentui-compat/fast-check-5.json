@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@cascadiacollections/fluentui-compat",
+      "comment": "Update property tests for fast-check 5: namespace import, awaited fc.assert, and Jest --experimental-vm-modules for the ESM-only package.",
+      "type": "none"
+    }
+  ],
+  "packageName": "@cascadiacollections/fluentui-compat",
+  "email": "noreply@github.com"
+}

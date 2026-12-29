@@ -1,6 +1,6 @@
 /// <reference types="jest" />
 import { parse } from '@babel/parser';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import importRewriteLoader from '../src/importRewriteLoader';
 import { FluentUICompatPlugin, ImportMapping } from '../src/index';
 
@@ -130,8 +130,8 @@ describe('importRewriteLoader (fast-check)', () => {
       source,
     ) as string;
 
-  test('every binding stays bound, to the module the mapping says', () => {
-    fc.assert(
+  test('every binding stays bound, to the module the mapping says', async () => {
+    await fc.assert(
       fc.property(importBlock, (source) => {
         const before = bindings(source);
         const after = bindings(run(source));
@@ -144,8 +144,8 @@ describe('importRewriteLoader (fast-check)', () => {
     );
   });
 
-  test('side-effect imports are kept', () => {
-    fc.assert(
+  test('side-effect imports are kept', async () => {
+    await fc.assert(
       fc.property(importBlock, (source) => {
         const rewrite = (s: string) =>
           MAPPINGS.find((m) => m.from === s && !m.exports)?.to ?? s;
@@ -157,10 +157,10 @@ describe('importRewriteLoader (fast-check)', () => {
     );
   });
 
-  test('a second pass changes nothing more', () => {
+  test('a second pass changes nothing more', async () => {
     // 'whole' -> 'other' and the exports mappings are not chained, so the
     // output is a fixed point.
-    fc.assert(
+    await fc.assert(
       fc.property(importBlock, (source) => {
         const once = run(source);
         expect(bindings(run(once))).toEqual(bindings(once));
@@ -184,8 +184,8 @@ describe('FluentUICompatPlugin.rewriteRequest (fast-check)', () => {
     )
     .map(([pkg, rest]) => [pkg, ...rest].join('/'));
 
-  test('only redirects to a package the mapping names, and never invents a path', () => {
-    fc.assert(
+  test('only redirects to a package the mapping names, and never invents a path', async () => {
+    await fc.assert(
       fc.property(request, (req) => {
         const out = rewrite(req);
         const mapping = MAPPINGS.find(

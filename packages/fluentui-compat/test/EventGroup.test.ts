@@ -759,6 +759,17 @@ describe('EventGroup', () => {
       group.dispose();
     });
 
+    test('uses the registered capture flag after the caller changes options', () => {
+      const options = { capture: false };
+      eventGroup.on(element, 'click', mockCallback, options);
+      options.capture = true;
+
+      eventGroup.off(element, 'click', mockCallback, false);
+      element.click();
+
+      expect(mockCallback).not.toHaveBeenCalled();
+    });
+
     test('matches options by capture flag, like removeEventListener', () => {
       const group = new EventGroup();
       const element = document.createElement('div');

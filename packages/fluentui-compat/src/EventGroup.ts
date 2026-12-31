@@ -37,7 +37,7 @@ interface IEventRecord {
   target: IEventTarget;
   eventName: string;
   callback: EventListener;
-  options?: EventListenerOptions;
+  capture: boolean;
   parent?: any;
   objectCallback?: (...args: any[]) => void;
 }
@@ -281,7 +281,7 @@ export class EventGroup {
       target,
       eventName,
       callback: callback as EventListener,
-      options,
+      capture: _getCapture(options),
       parent: this._parent,
       objectCallback: undefined,
     };
@@ -299,7 +299,11 @@ export class EventGroup {
           return;
         }
         this._removeRecord(eventKey, eventRecord);
-        target.removeEventListener(eventName, eventRecord.callback, options);
+        target.removeEventListener(
+          eventName,
+          eventRecord.callback,
+          eventRecord.capture,
+        );
         if (this._parent) {
           this._callbackWrapper(callback, ...args);
         } else {
@@ -417,10 +421,7 @@ export class EventGroup {
 
         // Must match the capture flag if options are specified. An options
         // object passed to off() is never the same object passed to on().
-        if (
-          options !== undefined &&
-          _getCapture(record.options) !== _getCapture(options)
-        ) {
+        if (options !== undefined && record.capture !== _getCapture(options)) {
           return false;
         }
 
@@ -434,7 +435,7 @@ export class EventGroup {
           record.target.removeEventListener(
             record.eventName,
             record.callback,
-            record.options,
+            record.capture,
           );
         }
 
@@ -593,7 +594,7 @@ export class EventGroup {
           record.target.removeEventListener(
             record.eventName,
             record.callback,
-            record.options,
+            record.capture,
           );
         } catch (error) {
           // Ignore errors during cleanup

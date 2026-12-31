@@ -32,6 +32,19 @@ describe('renderInline', () => {
     assert.equal(dataLink, 'payload');
   });
 
+  it('strips protocol-relative links including backslash variants', () => {
+    for (const url of [
+      '//evil.example/path',
+      '/\\evil.example/path',
+      '\\/evil.example/path',
+      '\\\\evil.example/path',
+      '\x01/\\evil.example/path',
+    ]) {
+      const rendered = renderInline(`[click me](${url})`);
+      assert.equal(rendered, 'click me', `expected anchor stripped for ${url}, got: ${rendered}`);
+    }
+  });
+
   it('does not corrupt URLs containing underscores with italic emphasis tags', () => {
     const html = renderInline('[Docs](https://example.com/_api_/_index_)');
     assert.equal(

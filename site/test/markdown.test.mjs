@@ -1,6 +1,9 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { highlightCode, renderInline } from '../lib/markdown.mjs';
+import { spawnSync } from 'node:child_process';
+import { highlightCode, renderInline, renderMarkdown } from '../lib/markdown.mjs';
+
+const MARKDOWN_MODULE_URL = new URL('../lib/markdown.mjs', import.meta.url).href;
 
 describe('highlightCode (bash)', () => {
   it('HTML-escapes shell redirections, logical operators, and angle-bracket placeholders', () => {
@@ -59,5 +62,36 @@ describe('renderInline', () => {
       html,
       '<a href="https://example.com/o&#39;reilly?a=1&amp;b=2" target="_blank" rel="noopener noreferrer"><strong>O&#39;Reilly</strong></a>',
     );
+  });
+});
+
+describe('renderMarkdown', () => {
+  it('terminates on unrecognized fence info strings and empty heading lines', () => {
+    const cases = [
+      '```c++\nint main() {}\n```',
+      '```ts title="demo.ts"\nexport const x = 1;\n```',
+      '```js"onclick=alert(1)\nconsole.log(1)\n```',
+      '#   \nnext paragraph',
+    ];
+    for (const input of cases) {
+      const result = spawnSync(
+        process.execPath,
+        [
+          '--input-type=module',
+          '-e',
+          `import { renderMarkdown } from ${JSON.stringify(MARKDOWN_MODULE_URL)}; renderMarkdown(${JSON.stringify(input)});`,
+        ],
+        { timeout: 2000 },
+      );
+      assert.equal(result.signal, null, `renderMarkdown hung on ${JSON.stringify(input)}`);
+      assert.equal(result.status, 0, `renderMarkdown failed on ${JSON.stringify(input)}: ${result.stderr}`);
+    }
+
+    const html = renderMarkdown('```ts title="demo.ts"\nconst x = 1;').html;
+    assert.ok(html.includes('&quot;demo.ts&quot;'), `expected escaped fallback text, got: ${html}`);
+    assert.ok(!html.includes('"demo.ts"'), `expected unescaped quote absent, got: ${html}`);
+
+    const codeBlock = renderMarkdown('```ts\nconst x = 1;\n```').html;
+    assert.ok(codeBlock.includes('<pre><code class="language-ts">'), `expected valid fence to remain a code block: ${codeBlock}`);
   });
 });
